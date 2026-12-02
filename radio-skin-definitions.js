@@ -852,6 +852,26 @@
   "swatch": "linear-gradient(135deg,#132f22,#af2031,#e2b967)"
 });
   skins.push({
+  "id": "bethlehem-starlight",
+  "label": "Christmas • Bethlehem Starlight",
+  "layout": "genre",
+  "title": "words",
+  "assets": [
+    "assets/radio-skins/illustrated/bethlehem-starlight-header.webp",
+    "assets/radio-skins/illustrated/bethlehem-starlight-portrait.webp",
+    "assets/radio-skins/illustrated/bethlehem-starlight-body.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/bethlehem-starlight-header.webp')",
+    "--genre-base": "#101b36",
+    "--genre-edge": "#b69757",
+    "--genre-accent": "#ffdc94",
+    "--genre-text": "#fff5dd",
+    "--genre-material": "linear-gradient(140deg,#253859,#13213d 64%,#192943)"
+  },
+  "swatch": "linear-gradient(135deg,#111c38,#304f87,#e2b967)"
+});
+  skins.push({
   "id": "harvest-supper",
   "label": "Thanksgiving • Harvest Supper",
   "layout": "genre",

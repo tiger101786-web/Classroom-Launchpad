@@ -97,9 +97,9 @@
   7%,90% { opacity:var(--alpha); }
   100% { offset-distance:100%; opacity:0; }
 }
-.scene-holiday-snow-globe.is-paused .snow-globe-flakes circle { animation:none; }
+:is(.scene-holiday-snow-globe,.scene-nativity-snow-globe).is-paused .snow-globe-flakes circle { animation:none; }
 @media (prefers-reduced-motion:reduce) {
   .snow-globe-flakes circle { animation:none; }
 }
 
-.school-photo.scene-holiday-snow-globe { background:transparent; border-width:0; }
+.school-photo:is(.scene-holiday-snow-globe,.scene-nativity-snow-globe) { background:transparent; border-width:0; }
