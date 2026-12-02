@@ -239,6 +239,23 @@ async function waitForServer() {
     const hiddenStudentState = await request("/api/state", { headers: { Cookie: studentCookie } });
     assert.equal(hiddenStudentState.payload.studentSpotlights.length, 0);
 
+    for (const resource of ["file", "thumbnail"]) {
+      const blocked = await request(`/api/student-spotlights/${id}/${resource}`, { headers: { Cookie: studentCookie } });
+      assert.equal(blocked.response.status, 404, `Students must not access hidden ${resource}.`);
+    }
+    const teacherHiddenFile = await request(`/api/student-spotlights/${id}/file`, { headers: { Cookie: teacherCookie } });
+    assert.equal(teacherHiddenFile.response.status, 200);
+    const expired = await request(`/api/student-spotlights/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Origin: origin, Cookie: teacherCookie },
+      body: JSON.stringify({ status: "published", expiresAt: new Date(Date.now() - 60000).toISOString() })
+    });
+    assert.equal(expired.response.status, 200);
+    for (const resource of ["file", "thumbnail"]) {
+      const blocked = await request(`/api/student-spotlights/${id}/${resource}`, { headers: { Cookie: studentCookie } });
+      assert.equal(blocked.response.status, 404, `Students must not access expired ${resource}.`);
+    }
+
     const thirdGradeSpotlight = await request("/api/student-spotlights", {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: origin, Cookie: teacherCookie },

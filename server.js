@@ -698,6 +698,19 @@ function publicStudentSpotlight(item, teacher = false, session = null) {
   };
 }
 
+function canViewStudentSpotlight(item, session, now = Date.now()) {
+  return Boolean(item && (session?.role === "teacher" || (session?.role === "student"
+    && item.status === "published" && (!item.expiresAt || Date.parse(item.expiresAt) > now))));
+}
+
+function findStudentSpotlight(db, id) {
+  // Normalize only matching records: media requests must not rebuild every
+  // spotlight, assignment, discussion, and like count just to authorize one file.
+  const matches = (Array.isArray(db.studentSpotlights) ? db.studentSpotlights : [])
+    .filter(item => cleanText(item && item.id, 100) === id);
+  return normalizeStudentSpotlights(matches)[0] || null;
+}
+
 function normalizeRadioFavorites(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).flatMap(([accountKey, stationIds]) => {
@@ -1882,11 +1895,7 @@ function publicState(db, session) {
         : []);
   const now = Date.now();
   const studentSpotlights = normalizeStudentSpotlights(db.studentSpotlights);
-  const visibleSpotlights = teacher
-    ? studentSpotlights
-    : signedIn
-      ? studentSpotlights.filter(item => item.status === "published" && (!item.expiresAt || Date.parse(item.expiresAt) > now))
-      : [];
+  const visibleSpotlights = studentSpotlights.filter(item => canViewStudentSpotlight(item, session, now));
   return {
     links: Array.isArray(db.links) ? normalizeLinks(db.links) : null,
     threads: signedIn ? visibleApprovedThreads(db.threads, session) : [],
@@ -2845,7 +2854,11 @@ async function warmStudentSpotlightThumbnails() {
 }
 
 function studentSpotlightPayload(db, session) {
-  return { studentSpotlights: publicState(db, session).studentSpotlights || [] };
+  const teacher = session?.role === "teacher";
+  const now = Date.now();
+  return { studentSpotlights: normalizeStudentSpotlights(db.studentSpotlights)
+    .filter(item => canViewStudentSpotlight(item, session, now))
+    .map(item => publicStudentSpotlight(item, teacher, session)) };
 }
 
 function spotlightFromTeacherInput(db, body, existing = {}) {
@@ -2921,8 +2934,8 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
   if (thumbnailMatch && ["GET", "HEAD"].includes(req.method)) {
     const db = readDb();
     const id = decodeURIComponent(thumbnailMatch[1]);
-    let item = normalizeStudentSpotlights(db.studentSpotlights).find(entry => entry.id === id);
-    const visible = item && publicState(db, session).studentSpotlights.some(entry => entry.id === id);
+    let item = findStudentSpotlight(db, id);
+    const visible = canViewStudentSpotlight(item, session);
     if (visible) item = await ensureStudentSpotlightThumbnail(item);
     const thumbnailPath = visible ? studentSpotlightThumbnailPath(item) : "";
     if (!thumbnailPath || !fs.existsSync(thumbnailPath)) {
@@ -2945,8 +2958,8 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
   if (fileMatch && ["GET", "HEAD"].includes(req.method)) {
     const db = readDb();
     const id = decodeURIComponent(fileMatch[1]);
-    const item = normalizeStudentSpotlights(db.studentSpotlights).find(entry => entry.id === id);
-    const visible = item && publicState(db, session).studentSpotlights.some(entry => entry.id === id);
+    const item = findStudentSpotlight(db, id);
+    const visible = canViewStudentSpotlight(item, session);
     const filePath = visible ? studentSpotlightFilePath(item) : "";
     if (!filePath || !fs.existsSync(filePath)) {
       sendJson(res, 404, { error: "That featured-work file is unavailable." });
