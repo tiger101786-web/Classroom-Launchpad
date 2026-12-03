@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
+const scryptAsync = require("node:util").promisify(crypto.scrypt);
 const zlib = require("zlib");
 const { Readable } = require("stream");
 const JSZip = require("jszip");
@@ -16,7 +17,7 @@ const collectibleShelf = require("./collectible-shelf");
 const profileNameStyles = require('./profile-name-styles');
 function nameStyleForSession(session, db) {
   return profileNameStyles.normalize(session.role === 'teacher' ? db.teacherNameStyle :
-    normalizeApprovedStudents(db.approvedStudents).find(s => s.email === normalizeEmail(session.email))?.nameStyle);
+    studentFromRoster(db, session.email)?.nameStyle);
 }
 const { checkCornerDraft } = require("./colt-corner-coach");
 const {
@@ -91,12 +92,12 @@ function cleanHomeScene(value) {
 }
 function homeSceneForSession(session, db) {
   return cleanHomeScene(session.role === "teacher" ? db.teacherHomeScene
-    : normalizeApprovedStudents(db.approvedStudents).find(item => item.email === normalizeEmail(session.email))?.homeScene);
+    : studentFromRoster(db, session.email)?.homeScene);
 }
 function homeShelfForSession(session, db, side = 'left') {
   const key = side === 'right' ? 'homeShelfRight' : 'homeShelf';
   return collectibleShelf.clean(session.role === "teacher" ? db[side === 'right' ? 'teacherHomeShelfRight' : 'teacherHomeShelf']
-    : normalizeApprovedStudents(db.approvedStudents).find(item => item.email === normalizeEmail(session.email))?.[key]);
+    : studentFromRoster(db, session.email)?.[key]);
 }
 const profileFrameIds = new Set(["none", "colt", "neon", "stars", "flame", "pixel", "pumpkin", "ocean", "laurel", "sakura", "grove", "storm", "clockwork", "moon-garden"]);
 const profileBannerIds = new Set(["none", "colt", "neon", "cosmic", "horizon", "ocean", "laurel", "sakura", "grove", "autumn", "storm", "clockwork", "moon-garden"]);
@@ -130,7 +131,7 @@ function isPreparedBannerJpeg(bytes, source = false) {
 ['blue-fire', 'rainbow-fire', 'nugget-party'].forEach(id => profileBannerIds.add(id));
 function profileBannerForSession(session, db) {
   return cleanProfileBanner(session.role === "teacher" ? db.teacherProfileBanner
-    : normalizeApprovedStudents(db.approvedStudents).find(item => item.email === normalizeEmail(session.email))?.profileBanner);
+    : studentFromRoster(db, session.email)?.profileBanner);
 }
 ['silver-rope','emerald-jewel'].forEach(id => profileFrameIds.add(id));
 ['anime-crest','faith-glass','solar-crown','lunar-orbit','ice-bloom','honeycomb','music-mix','art-splash','dragon-scale','butterfly','rainbow-arc','ocean-anchor','mardi-gras','robot-tech','book-club','sport-star'].forEach(id => profileFrameIds.add(id));
@@ -141,7 +142,7 @@ function profileBannerForSession(session, db) {
 function cleanProfileFrame(value) { return profileFrameIds.has(value) ? value : "none"; }
 function profileFrameForSession(session, db) {
   return cleanProfileFrame(session.role === "teacher" ? db.teacherProfileFrame
-    : normalizeApprovedStudents(db.approvedStudents).find(item => item.email === normalizeEmail(session.email))?.profileFrame);
+    : studentFromRoster(db, session.email)?.profileFrame);
 }
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(root, "data");
 const dbPath = path.join(dataDir, "classroom-launchpad-db.json");
@@ -1044,8 +1045,7 @@ function profileAvatarUrlForSession(session, db) {
     return Number.isFinite(version) ? `/api/profile-avatar/${teacherAuthorKey}?v=${version}` : "";
   }
   if (session.role !== "student") return "";
-  const student = normalizeApprovedStudents(db && db.approvedStudents)
-    .find(item => item.email === normalizeEmail(session.email));
+  const student = studentFromRoster(db, session.email);
   return profileAvatarUrlForStudent(student);
 }
 
@@ -1611,6 +1611,17 @@ function databaseFileVersion() {
   return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
 }
 
+// Shared only by read-only handlers. Updates use readDb() for an independent copy.
+function readDbSnapshot() {
+  if (databaseReadCache && databaseFileVersion() === databaseReadCache.version) return databaseReadCache.data;
+  return readDb();
+}
+
+function studentFromRoster(db, email) {
+  const key = normalizeEmail(email);
+  return db?.approvedStudents?.find(student => student.email === key);
+}
+
 function readDb() {
   ensureDb();
   try {
@@ -1748,7 +1759,7 @@ function studentSessionVersion(student) {
 
 function createSessionToken(payload) {
   if (payload.role === "student") {
-    const student = normalizeApprovedStudents(readDb().approvedStudents).find(item => item.email === normalizeEmail(payload.email));
+    const student = studentFromRoster(readDbSnapshot(), payload.email);
     if (!student || !student.passwordHash) throw new Error("Student account is unavailable.");
     payload = { ...payload, accountVersion: studentSessionVersion(student) };
   }
@@ -1774,7 +1785,7 @@ function readSession(req) {
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
     if (!payload.exp || Date.now() >= payload.exp) return null;
     if (payload.role === "student") {
-      const student = normalizeApprovedStudents(readDb().approvedStudents).find(item => item.email === normalizeEmail(payload.email));
+      const student = studentFromRoster(readDbSnapshot(), payload.email);
       if (!student || !student.passwordHash || payload.accountVersion !== studentSessionVersion(student)) return null;
       payload.name = student.name;
       payload.grade = student.grade;
@@ -1800,7 +1811,7 @@ function clearSessionCookie(req) {
 
 function publicSession(session, db = null) {
   if (!session) return { authenticated: false, role: "guest" };
-  const sourceDb = ["student", "teacher"].includes(session.role) ? (db || readDb()) : db;
+  const sourceDb = ["student", "teacher"].includes(session.role) ? (db || readDbSnapshot()) : db;
   return {
     authenticated: true,
     role: session.role,
@@ -2214,8 +2225,13 @@ async function handleAuthApi(req, res, pathname) {
       const body = await readBody(req);
       const email = normalizeEmail(body.email);
       const password = String(body.password || "");
-      const approved = normalizeApprovedStudents(readDb().approvedStudents).find(student => student.email === email);
-      if (!approved || !approved.passwordHash || !verifyStudentSecret(password, approved.passwordSalt, approved.passwordHash)) {
+      const candidate = studentFromRoster(readDbSnapshot(), email);
+      const actual = candidate?.passwordHash && candidate.passwordSalt
+        ? await scryptAsync(password, candidate.passwordSalt, 64) : null;
+      // The account could have been removed or its password reset while scrypt ran.
+      const approved = studentFromRoster(readDbSnapshot(), email);
+      const expected = Buffer.from(approved?.passwordHash || "", "hex");
+      if (!actual || candidate.passwordSalt !== approved?.passwordSalt || actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
         sendJson(res, 401, { error: "The email or password did not match.", code: "INVALID_LOGIN" });
         return true;
       }
@@ -2928,10 +2944,7 @@ function applyStudentSpotlightPreviewSelection(entries, selected) {
 }
 
 function readStudentSpotlightForMedia(id) {
-  // A lookup returns a freshly normalized record, so other database tables need no copy.
-  const db = databaseReadCache && databaseFileVersion() === databaseReadCache.version
-    ? databaseReadCache.data : readDb();
-  return findStudentSpotlight(db, id);
+  return findStudentSpotlight(readDbSnapshot(), id);
 }
 
 async function handleStudentSpotlightsApi(req, res, pathname) {
@@ -5341,7 +5354,7 @@ function removeSubmissionFile(submission) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    if (await handleApi(req, res, url.pathname)) return;
+    if (url.pathname.startsWith("/api/") && await handleApi(req, res, url.pathname)) return;
     serveStatic(req, res, url);
   } catch {
     if (!res.headersSent) sendJson(res, 500, { error: "The server could not complete this request." });
