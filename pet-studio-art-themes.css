@@ -6,7 +6,7 @@
 @font-face{font-family:StudioRounded;src:url('dumpling-pet/Nunito.ttf') format('truetype');font-display:swap}
 .pet-studio:is([data-theme=sky],[data-theme=scrapbook]){clip-path:none;border-radius:22px;color:var(--ink);background:var(--base);--ink:#fff;--muted:#e6f8ff;--base:#037bc8;--line:#82dfff;--control:#0660a2;--paper:#c9f5ff;--accent:#ecfbff;--accent-ink:#063c76;--shadow:#00509c55}
 .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .studio{background-size:100% 100%;padding-bottom:3.3cqw;min-height:68cqw}
-.pet-studio[data-theme=sky] .studio{background-image:url('assets/pet-studio/sky-dashboard-frame.png');font-family:StudioRounded,'Segoe UI',sans-serif}
+.pet-studio[data-theme=sky] .studio{background-image:url('assets/pet-studio/sky-dashboard-frame.webp');font-family:StudioRounded,'Segoe UI',sans-serif}
 .pet-studio[data-theme=sky]{border-radius:4cqw}
 .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) button,.pet-studio:is([data-theme=sky],[data-theme=scrapbook]) input,.pet-studio:is([data-theme=sky],[data-theme=scrapbook]) select{font-family:inherit}
 .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .studio-header{height:14.4cqw;padding:2.4cqw 3.6cqw 2cqw 62cqw;gap:2cqw}
@@ -65,7 +65,7 @@
 .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) :is(.pet-switch,.studio-theme-control) select option:is(:hover,:checked,:focus){background:var(--paper);color:var(--accent-ink);-webkit-text-fill-color:var(--accent-ink)}
 /* Paper surfaces, stitched labels and hand-lettering match the craft reference. */
 .pet-studio[data-theme=scrapbook]{--ink:#35261d;--muted:#6d503c;--base:#a46f3c;--line:#c7a57f;--control:#ead7bdc9;--paper:#fff5e5;--accent:#ef4f86;--accent-ink:#3d281d;--shadow:#79523233;border-radius:9px}
-.pet-studio[data-theme=scrapbook] .studio{background-image:url('assets/pet-studio/scrapbook-dashboard-frame.png');font-family:StudioHand,'Segoe Print',cursive}
+.pet-studio[data-theme=scrapbook] .studio{background-image:url('assets/pet-studio/scrapbook-dashboard-frame.webp');font-family:StudioHand,'Segoe Print',cursive}
 .pet-studio[data-theme=scrapbook] .studio-header{padding-left:69cqw;padding-right:4cqw;gap:1.2cqw}
 .pet-studio[data-theme=scrapbook] .pet-switch{background:#ffdfa0;padding:.6cqw 1cqw;box-shadow:1px 3px 5px #62412355;transform:rotate(-2deg);border:1px solid #f4cc7d;color:#513c22}
 .pet-studio[data-theme=scrapbook] .pet-switch select{background:#fff4e6;border-color:#d5ad7a;color:#3d281d;box-shadow:0 2px 2px #ab795c44;font-weight:400;border-radius:.7cqw;font-size:1.6cqw}
@@ -113,8 +113,8 @@
 @media(max-width:700px){
  .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .studio{padding-bottom:14px;background-size:auto 100%;background-position:center top}
  .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .studio-header{height:auto;min-height:165px;padding:100px 14px 14px;gap:10px;background-size:760px auto;background-position:left top}
- .pet-studio[data-theme=sky] .studio-header{background-image:url('assets/pet-studio/sky-dashboard-frame.png')}
- .pet-studio[data-theme=scrapbook] .studio-header{background-image:url('assets/pet-studio/scrapbook-dashboard-frame.png')}
+ .pet-studio[data-theme=sky] .studio-header{background-image:url('assets/pet-studio/sky-dashboard-frame.webp')}
+ .pet-studio[data-theme=scrapbook] .studio-header{background-image:url('assets/pet-studio/scrapbook-dashboard-frame.webp')}
  .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .pet-switch{font-size:13px;padding:4px 8px}
  .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .pet-switch select{font-size:16px;padding:8px;border-radius:8px}
  .pet-studio:is([data-theme=sky],[data-theme=scrapbook]) .studio-header .studio-close{width:40px;height:40px;font-size:28px;border-radius:8px}
@@ -137,7 +137,7 @@
 
 /* Neon Gaming: reference art behind functional controls; device-local and opt-in. */
 dialog.pet-studio[data-theme=neon]{--neon-cyan:#00e5ff;--neon-purple:#ac25ff;clip-path:none;border:1px solid #5e38ad;border-radius:24px;background:#070b24;color:#f5f6ff;color-scheme:dark}
-.pet-studio[data-theme=neon] .studio{min-height:80cqw;padding-bottom:8cqw;background:url('assets/pet-studio/neon-gaming-room-v2.png') center top/100% 100% no-repeat;font-family:'Segoe UI',sans-serif}
+.pet-studio[data-theme=neon] .studio{min-height:80cqw;padding-bottom:8cqw;background:url('assets/pet-studio/neon-gaming-room-v2.webp') center top/100% 100% no-repeat;font-family:'Segoe UI',sans-serif}
 .pet-studio[data-theme=neon] .studio-header{height:16.3cqw;padding:0;background:none;border:0}
 .pet-studio[data-theme=neon] .pet-switch{position:absolute;left:55.5%;right:11%;top:5.7cqw;margin:0;gap:.8cqw;color:#e9f5ff;font:600 clamp(13px,1.7cqw,22px)/1.2 'Segoe UI',sans-serif}
 .pet-studio[data-theme=neon] #pet-select{border:1px solid #9bb9fd;background:linear-gradient(#d0e6ff,#a8c8ee);color:#08132c;-webkit-text-fill-color:#08132c;color-scheme:light;box-shadow:0 0 12px #007fff55;min-height:40px;padding:1cqw 1.1cqw;border-radius:1cqw;font-size:clamp(14px,1.8cqw,22px)}
@@ -188,12 +188,12 @@ dialog.pet-studio[data-theme=neon]{--neon-cyan:#00e5ff;--neon-purple:#ac25ff;cli
 @media(max-width:700px){
  dialog.pet-studio[data-theme=neon]{border-radius:16px}
  .pet-studio[data-theme=neon] .studio{min-height:0;padding-bottom:12px;background:#080d23}
- .pet-studio[data-theme=neon] .studio-header{height:auto;min-height:210px;padding:120px 14px 14px;background:url('assets/pet-studio/neon-gaming-room-v2.png') left top/620px auto no-repeat;gap:12px}
+ .pet-studio[data-theme=neon] .studio-header{height:auto;min-height:210px;padding:120px 14px 14px;background:url('assets/pet-studio/neon-gaming-room-v2.webp') left top/620px auto no-repeat;gap:12px}
  .pet-studio[data-theme=neon] .pet-switch{position:static;left:auto;right:auto;top:auto;flex:1;margin:0;padding:6px;background:#061129ed;border-radius:10px;font-size:14px}
  .pet-studio[data-theme=neon] #pet-select{padding:9px;font-size:16px;border-radius:8px}
  .pet-studio[data-theme=neon] .studio-header .studio-close{position:static;width:40px;height:40px;font-size:30px;border-radius:8px}
  .pet-studio[data-theme=neon] .studio-body{display:block;min-height:0}
- .pet-studio[data-theme=neon] .preview-pane{padding:20px 16px;background:linear-gradient(#07102044,#07102088),url('assets/pet-studio/neon-gaming-room-v2.png') left -180px/850px auto no-repeat}
+ .pet-studio[data-theme=neon] .preview-pane{padding:20px 16px;background:linear-gradient(#07102044,#07102088),url('assets/pet-studio/neon-gaming-room-v2.webp') left -180px/850px auto no-repeat}
  .pet-studio[data-theme=neon] .preview-pane h2{font-size:30px}
  .pet-studio[data-theme=neon] #pet-subtitle{font-size:14px}
  .pet-studio[data-theme=neon] #pet-stage{height:295px;padding-bottom:18px}
@@ -216,7 +216,7 @@ dialog.pet-studio[data-theme=neon]{--neon-cyan:#00e5ff;--neon-purple:#ac25ff;cli
 
 /* Retro Diner: reference scenery beneath live controls, scoped to this theme. */
 dialog.pet-studio[data-theme=diner]{--diner-ink:#74151a;--diner-red:#b51420;--diner-cream:#fff0d4;clip-path:none;border-radius:24px;color:var(--diner-ink);color-scheme:light;background:#86141b}
-.pet-studio[data-theme=diner] .studio{background:url('assets/pet-studio/diner-room-backdrop-v2.png') center top/100% 100% no-repeat;min-height:75cqw;padding-bottom:6cqw;font-family:Georgia,'Times New Roman',serif}
+.pet-studio[data-theme=diner] .studio{background:url('assets/pet-studio/diner-room-backdrop-v2.webp') center top/100% 100% no-repeat;min-height:75cqw;padding-bottom:6cqw;font-family:Georgia,'Times New Roman',serif}
 .pet-studio[data-theme=diner] .studio-header{height:12cqw;padding:1.6cqw 2.4cqw 1.4cqw 70cqw;gap:1cqw;align-items:center}
 .pet-studio[data-theme=diner] .pet-switch{position:absolute;left:70.2%;right:1.6%;top:2.5cqw;flex:none;margin:0;color:#7d1718;font:italic 700 clamp(12px,1.45cqw,19px)/1.2 Georgia,serif;text-align:center;gap:.35cqw}
 .pet-studio[data-theme=diner] .pet-switch select{font:700 clamp(14px,1.7cqw,21px)/1.2 'Segoe UI',sans-serif;min-height:38px;padding:.65cqw 2.2cqw;background:#fff0d5;color:#511c16;-webkit-text-fill-color:#511c16;text-align:center;text-align-last:center;border:2px solid #b68a66;border-radius:2cqw;box-shadow:inset 0 1px 3px #fff9}
@@ -267,11 +267,11 @@ dialog.pet-studio[data-theme=diner]{--diner-ink:#74151a;--diner-red:#b51420;--di
 @media(max-width:700px){
  dialog.pet-studio[data-theme=diner]{border:2px solid #a71d26;border-radius:16px}
  .pet-studio[data-theme=diner] .studio{min-height:0;padding-bottom:12px;background:#8c1420}
- .pet-studio[data-theme=diner] .studio-header{height:auto;min-height:185px;padding:110px 14px 14px;background:url('assets/pet-studio/diner-room-backdrop-v2.png') left top/700px auto no-repeat;gap:10px}
+ .pet-studio[data-theme=diner] .studio-header{height:auto;min-height:185px;padding:110px 14px 14px;background:url('assets/pet-studio/diner-room-backdrop-v2.webp') left top/700px auto no-repeat;gap:10px}
  .pet-studio[data-theme=diner] .pet-switch{position:static;left:auto;right:auto;top:auto;flex:1;margin:0;padding:4px;background:#fff0d4dd;border-radius:12px;font-size:13px;text-shadow:0 1px 2px #fff}
  .pet-studio[data-theme=diner] .pet-switch select{font-size:16px;padding:9px}
  .pet-studio[data-theme=diner] .studio-header .studio-close{position:static;width:40px;height:40px}
- .pet-studio[data-theme=diner] .preview-pane{padding:20px 16px;background:linear-gradient(#4d111333,#4d111366),url('assets/pet-studio/diner-room-backdrop-v2.png') left -180px/950px auto no-repeat;border-bottom:4px solid #d8c5ae}
+ .pet-studio[data-theme=diner] .preview-pane{padding:20px 16px;background:linear-gradient(#4d111333,#4d111366),url('assets/pet-studio/diner-room-backdrop-v2.webp') left -180px/950px auto no-repeat;border-bottom:4px solid #d8c5ae}
  .pet-studio[data-theme=diner] .preview-pane h2{font-size:30px}
  .pet-studio[data-theme=diner] #pet-stage{height:295px;padding-bottom:18px}
  .pet-studio[data-theme=diner] .preview-actions button{font-size:16px;padding:10px;border-radius:28px}

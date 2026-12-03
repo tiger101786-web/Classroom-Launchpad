@@ -305,6 +305,13 @@
   }
   function attachChooserSearch(dialog, kind) {
     const options = dialog.querySelector(".launch-scene-options");
+    options.addEventListener("error", event => {
+      const image = event.target;
+      if (image.dataset?.originalImage) {
+        image.src = image.dataset.originalImage;
+        delete image.dataset.originalImage;
+      }
+    }, true);
     const controls = document.createElement("div");
     controls.className = "launch-chooser-search";
     controls.innerHTML = `<label for="launchChooserSearch">Search ${kind}</label><div class="launch-chooser-search-row"><input id="launchChooserSearch" type="search" placeholder="Search ${kind}…" autocomplete="off" spellcheck="false"><button type="button" class="outline-btn" data-clear-search>Clear</button></div><p role="status" aria-live="polite" data-search-status></p>`;
@@ -522,7 +529,7 @@
       dialog.innerHTML = `<div class="launch-scene-dialog-heading"><div><span class="feature-kicker">Your own little world</span><h2 id="launchSceneTitle">Choose your Launchpad scene</h2></div><button type="button" class="outline-btn" data-scene-close aria-label="Close scene chooser">✕</button></div>
         <p>Only your homepage changes. Your profile picture and classmates’ pages stay the same.</p>
         <div id="launchScenePreview">${framedArtwork(draft, video)}</div>
-        <div class="launch-scene-options">${alphabetically(scenes).map(scene => `<button type="button" data-scene-choice="${scene.id}" aria-pressed="${draft.id === scene.id}">${scene.image ? `${scene.id.startsWith("disney-") ? '<span class="disney-scene-thumbnail">' : ''}<img data-chooser-src="${scene.image}" alt="" loading="lazy">${scene.id.startsWith("disney-") ? '</span>' : ''}` : '<span class="scene-original-thumb" aria-hidden="true">▶</span>'}<strong>${scene.name}</strong><small>${scene.description}</small></button>`).join("")}</div>
+        <div class="launch-scene-options">${alphabetically(scenes).map(scene => `<button type="button" data-scene-choice="${scene.id}" aria-pressed="${draft.id === scene.id}">${scene.image ? `${scene.id.startsWith("disney-") ? '<span class="disney-scene-thumbnail">' : ''}<img data-chooser-src="assets/chooser-previews/scenes/${scene.id}.webp" data-original-image="${scene.image}" alt="" loading="lazy" decoding="async">${scene.id.startsWith("disney-") ? '</span>' : ''}` : '<span class="scene-original-thumb" aria-hidden="true">▶</span>'}<strong>${scene.name}</strong><small>${scene.description}</small></button>`).join("")}</div>
         <label class="launch-scene-motion"><input type="checkbox" id="launchSceneMotion" ${draft.motion ? "checked" : ""}> Gentle effects (or original video playback)</label>
         <p class="launch-scene-hint">Scene artwork stays still; only the silent effects move inside the circle. Reduced-motion preferences are always respected.</p>
         <p id="launchSceneSaveStatus" role="status"></p><div class="launch-scene-dialog-actions"><button type="button" class="outline-btn" data-scene-close>Cancel</button><button type="button" class="primary-btn" id="saveLaunchScene">Save Scene</button></div>`;

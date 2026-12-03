@@ -1,6 +1,6 @@
 /* Reference-derived seasonal scenery; all text, pets and controls remain live. */
-.pet-studio:is([data-theme=tropical],[data-theme=autumn]){--season-frame:url('assets/pet-studio/tropical-dashboard-frame.png');clip-path:none;border-radius:20px;background:#62300e;color:#fff4e2}
-.pet-studio[data-theme=autumn]{--season-frame:url('assets/pet-studio/autumn-dashboard-frame.png')}
+.pet-studio:is([data-theme=tropical],[data-theme=autumn]){--season-frame:url('assets/pet-studio/tropical-dashboard-frame.webp');clip-path:none;border-radius:20px;background:#62300e;color:#fff4e2}
+.pet-studio[data-theme=autumn]{--season-frame:url('assets/pet-studio/autumn-dashboard-frame.webp')}
 .pet-studio[data-theme=autumn] .studio-body .controls-pane{padding-left:4cqw}
 .pet-studio:is([data-theme=tropical],[data-theme=autumn]) .preview-actions #greet{background:linear-gradient(#ffad09,#f05b00)}
 .pet-studio:is([data-theme=tropical],[data-theme=autumn]) .studio{background-image:var(--season-frame);background-size:100% 100%;min-height:68cqw;padding-bottom:3cqw;font-family:StudioRounded,'Segoe UI',sans-serif}
