@@ -337,7 +337,7 @@ function coltAiContainsPrivateInformation(value) {
 }
 
 function petQuestionAsksName(value) {
-  const text = String(value).toLowerCase().replace(/[’']/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  const text = String(value).toLowerCase().replace(/[â€™']/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
   return /\b(your (custom )?name|what (are you|should i|do i) call|what are you called|what did i (call|name) you|who are you)\b/.test(text);
 }
 
@@ -350,7 +350,7 @@ function petReplyContainsPrivateInformation(value, petName) {
   let text = String(value || "");
   if (petName) {
     const escapedName = petName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const introduction = new RegExp("\\bmy\\s+name\\s+is\\s+" + escapedName + "(?=$|[\\s.,!?…])", "gi");
+    const introduction = new RegExp("\\bmy\\s+name\\s+is\\s+" + escapedName + "(?=$|[\\s.,!?â€¦])", "gi");
     text = text.replace(introduction, "I am your pet");
   }
   return coltAiContainsPrivateInformation(text);
@@ -541,7 +541,7 @@ async function handleColtAssistantAiApi(req, res, pathname) {
       const dailyLimit = /(?:429|limit|quota|neurons)/i.test(String(error && error.message));
       sendJson(res, 503, {
         error: dailyLimit
-          ? "Colt Assistant has reached today’s free AI allowance. Classroom Help still works, and Guided AI will reset automatically tomorrow."
+          ? "Colt Assistant has reached todayâ€™s free AI allowance. Classroom Help still works, and Guided AI will reset automatically tomorrow."
           : "Guided AI could not respond right now. Please use Classroom Help or try again shortly.",
         code: dailyLimit ? "AI_DAILY_LIMIT" : "HOSTED_AI_UNAVAILABLE",
         detail: process.env.NODE_ENV === "production" ? undefined : cleanText(error.message, 220)
@@ -610,6 +610,7 @@ function normalizeStudentSpotlight(entry) {
     mediaMimeType: cleanText(entry && entry.mediaMimeType, 120),
     mediaSize: Math.max(0, Number(entry && entry.mediaSize) || 0),
     thumbnailStoredName: path.basename(String(entry && entry.thumbnailStoredName || "")),
+    imagePreviewChecked: Boolean(entry && entry.imagePreviewChecked),
     thumbnailSize: Math.max(0, Number(entry && entry.thumbnailSize) || 0),
     createdAt: Number.isFinite(Date.parse(entry && entry.createdAt)) ? new Date(entry.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: Number.isFinite(Date.parse(entry && entry.updatedAt)) ? new Date(entry.updatedAt).toISOString() : new Date().toISOString()
@@ -2816,21 +2817,44 @@ async function createStudentSpotlightPowerPointThumbnail(filePath, storedName, e
 
 async function createStudentSpotlightMediaThumbnail(filePath, storedName, extension, originalName) {
   if (extension === ".pdf") return createStudentSpotlightThumbnail(filePath, storedName);
-  return createStudentSpotlightPowerPointThumbnail(filePath, storedName, extension, originalName);
+  if ([".ppt", ".pptx"].includes(extension)) return createStudentSpotlightPowerPointThumbnail(filePath, storedName, extension, originalName);
+  const original = { imagePreviewChecked: true, thumbnailStoredName: "", thumbnailSize: 0 };
+  const size = (await fs.promises.stat(filePath)).size;
+  if (size < 64 * 1024 || size > 32 * 1024 * 1024) return original;
+  const bytes = await fs.promises.readFile(filePath);
+  // APNG uses the acTL chunk before its first frame. Preserve the animation.
+  if (extension === ".png" && bytes.includes(Buffer.from("acTL"))) return original;
+  const sharp = require("sharp");
+  const image = sharp(bytes, { limitInputPixels: 40000000 });
+  const metadata = await image.metadata();
+  if (metadata.pages > 1 || Math.max(metadata.width, metadata.height) <= 1024) return original;
+  const preview = await image.autoOrient().resize({ width: 1024, height: 1024, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 90, alphaQuality: 100 }).toBuffer();
+  if (preview.length >= size) return original;
+  const thumbnailStoredName = path.parse(storedName).name + ".preview.webp";
+  await fs.promises.writeFile(path.join(studentSpotlightDir, thumbnailStoredName), preview);
+  return { imagePreviewChecked: true, thumbnailStoredName, thumbnailSize: preview.length };
 }
 
 async function ensureStudentSpotlightThumbnail(item) {
-  if (!item || ![".pdf", ".ppt", ".pptx"].includes(item.mediaExtension)) return item;
+  if (!item || !item.mediaStoredName) return item;
+  if (item.imagePreviewChecked && !item.thumbnailStoredName) return item;
   const existingPath = studentSpotlightThumbnailPath(item);
   if (existingPath && fs.existsSync(existingPath)) return item;
   const mediaPath = studentSpotlightFilePath(item);
   if (!mediaPath || !fs.existsSync(mediaPath)) return item;
-  if (spotlightThumbnailJobs.has(item.id)) return spotlightThumbnailJobs.get(item.id);
+  const key = item.mediaStoredName;
+  if (spotlightThumbnailJobs.has(key)) return spotlightThumbnailJobs.get(key);
   const job = (async () => {
     try {
       const thumbnail = await createStudentSpotlightMediaThumbnail(mediaPath, item.mediaStoredName, item.mediaExtension, item.mediaOriginalName);
-      const updated = normalizeStudentSpotlight({ ...item, ...thumbnail });
       const latestDb = readDb();
+      const current = findStudentSpotlight(latestDb, item.id);
+      if (current?.mediaStoredName !== key) {
+        removeStudentSpotlightFiles(thumbnail);
+        return current;
+      }
+      const updated = normalizeStudentSpotlight({ ...current, ...thumbnail });
       latestDb.studentSpotlights = normalizeStudentSpotlights(latestDb.studentSpotlights)
         .map(entry => entry.id === item.id ? updated : entry);
       writeDb(latestDb);
@@ -2840,17 +2864,18 @@ async function ensureStudentSpotlightThumbnail(item) {
       return item;
     }
   })();
-  spotlightThumbnailJobs.set(item.id, job);
+  spotlightThumbnailJobs.set(key, job);
   try {
     return await job;
   } finally {
-    spotlightThumbnailJobs.delete(item.id);
+    spotlightThumbnailJobs.delete(key);
   }
 }
 
 async function warmStudentSpotlightThumbnails() {
   const spotlights = normalizeStudentSpotlights(readDb().studentSpotlights)
-    .filter(item => [".pdf", ".ppt", ".pptx"].includes(item.mediaExtension) && !studentSpotlightThumbnailPath(item));
+    .filter(item => item.mediaStoredName && (item.thumbnailStoredName
+      ? !fs.existsSync(studentSpotlightThumbnailPath(item)) : !item.imagePreviewChecked));
   for (const item of spotlights) await ensureStudentSpotlightThumbnail(item);
 }
 
@@ -2944,14 +2969,14 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
     let item = readStudentSpotlightForMedia(id);
     const visible = canViewStudentSpotlight(item, session);
     if (visible) item = await ensureStudentSpotlightThumbnail(item);
-    const thumbnailPath = visible ? studentSpotlightThumbnailPath(item) : "";
+    const thumbnailPath = visible && canViewStudentSpotlight(item, session) ? studentSpotlightThumbnailPath(item) : "";
     if (!thumbnailPath || !fs.existsSync(thumbnailPath)) {
       sendJson(res, 404, { error: "That featured-work preview is unavailable." });
       return true;
     }
     const stats = fs.statSync(thumbnailPath);
     res.writeHead(200, {
-      "Content-Type": "image/jpeg",
+      "Content-Type": thumbnailPath.endsWith(".webp") ? "image/webp" : "image/jpeg",
       "Content-Length": stats.size,
       "Cache-Control": "private, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff"
@@ -3027,13 +3052,23 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
       const id = decodeURIComponent(itemMatch[1]);
       const existing = normalizeStudentSpotlights(db.studentSpotlights).find(item => item.id === id);
       if (!existing) throw new Error("Featured work not found.");
-      const item = spotlightFromTeacherInput(db, await readBody(req), existing);
-      db.studentSpotlights = applyStudentSpotlightPreviewSelection(
-        normalizeStudentSpotlights(db.studentSpotlights).map(entry => entry.id === id ? item : entry),
+      const body = await readBody(req);
+      if (body.status === "published" && [".pdf", ".ppt", ".pptx"].includes(existing.mediaExtension)) {
+        const checked = await ensureStudentSpotlightThumbnail(existing);
+        if (!checked || !fs.existsSync(studentSpotlightThumbnailPath(checked))) {
+          throw new Error("The document preview is unavailable. Upload a fresh copy or a preview image before publishing.");
+        }
+      }
+      const latest = readDb();
+      const current = findStudentSpotlight(latest, id);
+      if (!current || current.mediaStoredName !== existing.mediaStoredName) throw new Error("The project changed. Refresh and try again.");
+      const item = spotlightFromTeacherInput(latest, body, current);
+      latest.studentSpotlights = applyStudentSpotlightPreviewSelection(
+        normalizeStudentSpotlights(latest.studentSpotlights).map(entry => entry.id === id ? item : entry),
         item
       );
-      writeDb(db);
-      sendJson(res, 200, { ok: true, ...studentSpotlightPayload(db, session), spotlight: publicStudentSpotlight(item, true, session) });
+      writeDb(latest);
+      sendJson(res, 200, { ok: true, ...studentSpotlightPayload(latest, session), spotlight: publicStudentSpotlight(item, true, session) });
     } catch (error) {
       sendJson(res, 400, { error: error.message });
     }
@@ -3068,15 +3103,25 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
       fs.writeFileSync(`${finalPath}.tmp`, buffer, { flag: "wx" });
       fs.renameSync(`${finalPath}.tmp`, finalPath);
       let thumbnail = { thumbnailStoredName: "", thumbnailSize: 0 };
-      if ([".pdf", ".ppt", ".pptx"].includes(extension)) {
-        try {
-          thumbnail = await createStudentSpotlightMediaThumbnail(finalPath, storedName, extension, originalName);
-        } catch (error) {
-          console.warn(`Could not create spotlight thumbnail during upload: ${error.message}`);
+      try {
+        thumbnail = await createStudentSpotlightMediaThumbnail(finalPath, storedName, extension, originalName);
+      } catch (error) {
+        if ([".pdf", ".ppt", ".pptx"].includes(extension)) {
+          await fs.promises.unlink(finalPath);
+          throw new Error("The document preview could not be created. Re-export the document or upload a preview image.");
         }
+        console.warn(`Could not create spotlight thumbnail during upload: ${error.message}`);
+        thumbnail.imagePreviewChecked = true;
+      }
+      const latest = readDb();
+      const current = findStudentSpotlight(latest, id);
+      if (!current || current.mediaStoredName !== existing.mediaStoredName) {
+        removeStudentSpotlightFiles({ mediaStoredName: storedName, ...thumbnail });
+        throw new Error("The project file changed during upload. Refresh and try again.");
       }
       const updated = normalizeStudentSpotlight({
-        ...existing,
+        ...current,
+        imagePreviewChecked: false,
         mediaOriginalName: originalName,
         mediaStoredName: storedName,
         mediaExtension: extension,
@@ -3085,10 +3130,10 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
         ...thumbnail,
         updatedAt: new Date().toISOString()
       });
-      db.studentSpotlights = normalizeStudentSpotlights(db.studentSpotlights).map(item => item.id === id ? updated : item);
-      writeDb(db);
-      removeStudentSpotlightFiles(existing);
-      sendJson(res, 201, { ok: true, ...studentSpotlightPayload(db, session), spotlight: publicStudentSpotlight(updated, true, session) });
+      latest.studentSpotlights = normalizeStudentSpotlights(latest.studentSpotlights).map(item => item.id === id ? updated : item);
+      writeDb(latest);
+      removeStudentSpotlightFiles(current);
+      sendJson(res, 201, { ok: true, ...studentSpotlightPayload(latest, session), spotlight: publicStudentSpotlight(updated, true, session) });
     } catch (error) {
       sendJson(res, 400, { error: error.message });
     }
@@ -3643,7 +3688,7 @@ async function sendClassroomPassWorkbook(res, passes) {
   const headers = ["Date", "Student Name", "Grade", "Destination", "Left Room", "Returned", "Minutes Out", "Status", "Returned By", "Student Email"];
   const rows = [];
   rows.push(`<row r="1" ht="30" customHeight="1">${spreadsheetCell(1, 1, "CLASSROOM PASS LOG", 1)}</row>`);
-  rows.push(`<row r="2" ht="21" customHeight="1">${spreadsheetCell(2, 1, `Generated ${generatedAt} · Times shown in Central Time`, 2)}</row>`);
+  rows.push(`<row r="2" ht="21" customHeight="1">${spreadsheetCell(2, 1, `Generated ${generatedAt} Â· Times shown in Central Time`, 2)}</row>`);
   rows.push(`<row r="3"></row>`);
   const summary = [
     ["Total Passes", records.length],

@@ -1373,6 +1373,7 @@ function normalizeStudentSpotlights(items) {
     likeCount: Math.max(0, Number(item && item.likeCount) || 0),
     likedByMe: Boolean(item && item.likedByMe),
     hasMedia: Boolean(item && item.hasMedia),
+    hasThumbnail: Boolean(item && item.hasThumbnail),
     mediaKind: String(item && item.mediaKind || ""),
     mediaOriginalName: String(item && item.mediaOriginalName || ""),
     updatedAt: String(item && item.updatedAt || "")
@@ -2742,7 +2743,9 @@ function googleSlidesPreviewInfo(projectUrl) {
 
 function renderSpotlightArtwork(item, compact = false) {
   if (item.hasMedia && item.mediaKind === "image") {
-    return `<img src="${spotlightMediaUrl(item)}" alt="Preview of ${escapeHtml(item.title)}" loading="lazy">`;
+    const original = spotlightMediaUrl(item);
+    const source = item.hasThumbnail ? spotlightThumbnailUrl(item) : original;
+    return `<img src="${source}" ${item.hasThumbnail ? `data-spotlight-original="${original}"` : ""} alt="Preview of ${escapeHtml(item.title)}" loading="lazy">`;
   }
   if (item.hasMedia && ["pdf", "powerpoint"].includes(item.mediaKind)) {
     const previewLabel = item.mediaKind === "powerpoint" ? "First-slide" : "First-page";
@@ -12454,10 +12457,18 @@ function applyStudentSpotlightSearch() {
   if (!input) return;
   const query = String(spotlightSearchQuery || "").trim().toLowerCase();
   const cards = [...document.querySelectorAll(".student-spotlight-card[data-spotlight-search]")];
+  const columns = window.innerWidth <= 620 ? 1 : window.innerWidth <= 900 ? 2 : 3;
   let matchCount = 0;
   cards.forEach(card => {
     const matches = !query || String(card.dataset.spotlightSearch || "").includes(query);
     card.hidden = !matches;
+    if (matches && matchCount < columns) {
+      const image = card.querySelector("figure img");
+      if (image) {
+        image.fetchPriority = "high";
+        image.loading = "eager";
+      }
+    }
     if (matches) matchCount += 1;
   });
   const status = document.getElementById("studentSpotlightSearchStatus");
@@ -12997,7 +13008,14 @@ function validateWebsite(link) {
 
 app.addEventListener("error", event => {
   const image = event.target;
-  if (!(image instanceof HTMLImageElement) || !image.classList.contains("spotlight-google-slides-thumbnail")) return;
+  if (!(image instanceof HTMLImageElement)) return;
+  if (image.dataset.spotlightOriginal) {
+    const original = image.dataset.spotlightOriginal;
+    delete image.dataset.spotlightOriginal;
+    image.src = original;
+    return;
+  }
+  if (!image.classList.contains("spotlight-google-slides-thumbnail")) return;
   const artwork = image.parentElement;
   if (!artwork) return;
   artwork.innerHTML = '<span class="spotlight-file-art" aria-hidden="true"><b>&#9733;</b><small>Featured Work</small></span>';

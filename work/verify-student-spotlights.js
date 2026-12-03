@@ -212,6 +212,28 @@ async function waitForServer() {
     assert.equal(powerpointThumbnail.response.headers.get("content-type"), "image/jpeg");
     assert.deepEqual([...powerpointThumbnail.payload.subarray(0, 3)], [0xff, 0xd8, 0xff]);
 
+    const sharp = require("sharp");
+    const art = path.join(__dirname, "..", "assets", "student-spotlight-home-art.png");
+    const large = await sharp(art).resize({ width: 2048 }).png().toBuffer();
+    const photo = await request(`/api/student-spotlights/${id}/file`, {
+      method: "POST", headers: { Origin: origin, Cookie: teacherCookie, "X-File-Name": "art.png" }, body: large
+    });
+    assert.equal(photo.response.status, 201);
+    assert.equal(photo.payload.spotlight.hasThumbnail, true);
+    const reduced = await request(`/api/student-spotlights/${id}/thumbnail`, { headers: { Cookie: studentCookie } });
+    assert.equal(reduced.response.headers.get("content-type"), "image/webp");
+    assert.ok(reduced.payload.length < large.length);
+    assert.equal((await sharp(reduced.payload).metadata()).width, 1024);
+    const full = await request(`/api/student-spotlights/${id}/file`, { headers: { Cookie: studentCookie } });
+    assert.deepEqual(full.payload, large);
+    console.log(`Spotlight image fixture: ${large.length} original bytes, ${reduced.payload.length} preview bytes.`);
+    const broken = await request(`/api/student-spotlights/${id}/file`, {
+      method: "POST", headers: { Origin: origin, Cookie: teacherCookie, "X-File-Name": "broken.pdf" },
+      body: Buffer.from("%PDF-1.4 broken")
+    });
+    assert.equal(broken.response.status, 400);
+    assert.match(broken.payload.error, /preview/i);
+
     const jpegNamedAsPng = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==", "base64");
     const normalizedPreviewUpload = await request(`/api/student-spotlights/${id}/file`, {
       method: "POST",
