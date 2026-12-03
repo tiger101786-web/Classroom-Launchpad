@@ -1,7 +1,7 @@
 (function () {
   'use strict';
-  const stylesheetURL = new URL('radio-skins.css?v=20261202-bethlehem-gilt-frame', document.currentScript.src).href;
-  const definitionsURL = new URL('radio-skin-definitions.js?v=20261202-magi-square', document.currentScript.src).href;
+  const stylesheetURL = new URL('radio-skins.css?v=20261203-radio-art', document.currentScript.src).href;
+  const definitionsURL = new URL('radio-skin-definitions.js?v=20261203-radio-art', document.currentScript.src).href;
   let definitionsLoad;
   function loadDefinitions() {
     if (window.coltRadioSkinDefinitions) return Promise.resolve();
@@ -16,15 +16,14 @@
   }
   window.initializeColtRadioSkins = async function (panel) {
     if (panel.dataset.radioSkins) return;
-    await loadDefinitions();
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
     stylesheet.href = stylesheetURL;
-    await new Promise((resolve, reject) => {
+    await Promise.all([loadDefinitions(), new Promise((resolve, reject) => {
       stylesheet.onload = resolve;
       stylesheet.onerror = () => { stylesheet.remove(); reject(new Error('Radio skin styles unavailable')); };
       document.head.append(stylesheet);
-    });
+    })]);
     panel.dataset.radioSkins = 'true';
     const skins = window.coltRadioSkinDefinitions;
     const key = 'coltRadioIllustratedSkin';
@@ -53,7 +52,7 @@
     search.setAttribute('aria-controls', grid.id);
     const searchText = value => value.toLocaleLowerCase('en').replace(/[-–—]/g, ' ').replace(/\s+/g, ' ').trim();
     const fantasyIds = new Set(['inferno', 'frostfang', 'temple', 'nebula', 'cyberpunk', 'cybersamurai', 'jade-serpent', 'phoenix-rebirth', 'anubis-tomb']);
-    let category = 'all', thumbnailsLoaded = false;
+    let category = 'all';
     function categoryFor(skin) {
       if (['sleigh-bell-social','harvest-supper','bethlehem-starlight'].includes(skin.id)) return 'holidays';
       if (fantasyIds.has(skin.id)) return 'fantasy';
@@ -118,11 +117,15 @@
         title.append(part);
       });
     }
+    let appliedVariables = {};
     function applySkin(skin) {
       const definition = skins.find(({ id }) => id === skin) || skins[0];
       skin = definition.id;
       panel.dataset.radioLayout = definition.layout;
-      skins.forEach(item => Object.keys(item.variables).forEach(name => panel.style.removeProperty(name)));
+      for (const name of Object.keys(appliedVariables)) {
+        if (!(name in definition.variables)) panel.style.removeProperty(name);
+      }
+      appliedVariables = definition.variables;
       Object.entries(definition.variables).forEach(([name, value]) => panel.style.setProperty(name, value));
       if (skin === 'original') delete panel.dataset.radioSkin;
       else panel.dataset.radioSkin = skin;
@@ -164,6 +167,32 @@
       menu.style.top = (placeAbove ? anchor.top - bounds.height - 6 : anchor.bottom + 6) + 'px';
       menu.style.opacity = '1';
     }
+    function loadThumbnail(button) {
+      const thumbnail = button.querySelector('.radio-gallery-thumbnail');
+      if (thumbnail.querySelector('img')) return;
+      const prefix = 'assets/radio-gallery-thumbnails/' + button.dataset.radioSkinChoice;
+      const image = suffix => {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.loading = 'lazy';
+        img.src = prefix + suffix + '.webp';
+        return img;
+      };
+      const scene = image('-scene');
+      scene.className = 'radio-gallery-scene';
+      thumbnail.prepend(scene);
+      thumbnail.querySelector('.radio-gallery-colt').append(image('-colt'));
+      thumbnail.style.removeProperty('background');
+    }
+    const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
+      if (!menu.matches(':popover-open')) return;
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.target.hidden) continue;
+        loadThumbnail(entry.target);
+        observer.unobserve(entry.target);
+      }
+    }, { root: grid, rootMargin: '90px 0px' });
     let unwatch = () => {};
     menu.addEventListener('beforetoggle', event => {
       gear.setAttribute('aria-expanded', String(event.newState === 'open'));
@@ -172,31 +201,21 @@
         search.value = '';
         filterChoices();
         grid.scrollTop = 0;
-        if (!thumbnailsLoaded) {
-          choices.forEach((button, index) => {
-            const skin = skins[index];
-            const thumbnail = button.querySelector('.radio-gallery-thumbnail');
-            thumbnail.style.removeProperty('background');
-            const scene = document.createElement('img');
-            scene.className = 'radio-gallery-scene'; scene.alt = '';
-            scene.loading = 'lazy'; scene.decoding = 'async';
-            scene.src = 'assets/radio-gallery-thumbnails/' + skin.id + '-scene.png';
-            const portrait = document.createElement('span'); portrait.className = 'radio-gallery-colt';
-            const colt = document.createElement('img'); colt.alt = '';
-            colt.loading = 'lazy'; colt.decoding = 'async';
-            colt.src = 'assets/radio-gallery-thumbnails/' + skin.id + '-colt.png';
-            portrait.append(colt); thumbnail.replaceChildren(scene, portrait);
-          });
-          thumbnailsLoaded = true;
-        }
+
       }
     });
     menu.addEventListener('toggle', () => {
       unwatch();
       const open = menu.matches(':popover-open');
       gear.setAttribute('aria-expanded', String(open));
+      observer?.disconnect();
       if (!open) return;
       positionMenu();
+      for (const button of choices) {
+        if (button.querySelector("img")) continue;
+        if (observer) observer.observe(button);
+        else if (!button.hidden) loadThumbnail(button);
+      }
       const doc = menu.ownerDocument, view = doc.defaultView;
       view.addEventListener('resize', positionMenu);
       doc.addEventListener('scroll', positionMenu, true);
@@ -219,6 +238,7 @@
         button.hidden = (category !== 'all' && categoryFor(skin) !== category) || !searchText(skin.label).includes(query);
       });
       const visible = visibleChoices();
+      if (!observer && menu.matches(':popover-open')) visible.forEach(loadThumbnail);
       grid.hidden = visible.length === 0;
       empty.hidden = visible.length > 0;
       const current = visible.find(button => button.getAttribute('aria-checked') === 'true') || visible[0];

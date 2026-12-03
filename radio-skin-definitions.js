@@ -837,12 +837,12 @@
   "layout": "genre",
   "title": "words",
   "assets": [
-    "assets/radio-skins/illustrated/sleigh-bell-social-header.png",
-    "assets/radio-skins/illustrated/sleigh-bell-social-portrait.png",
-    "assets/radio-skins/illustrated/sleigh-bell-social-body.png"
+    "assets/radio-skins/illustrated/sleigh-bell-social-header.webp",
+    "assets/radio-skins/illustrated/sleigh-bell-social-portrait.webp",
+    "assets/radio-skins/illustrated/sleigh-bell-social-body.webp"
   ],
   "variables": {
-    "--genre-art": "url('assets/radio-skins/illustrated/sleigh-bell-social-header.png')",
+    "--genre-art": "url('assets/radio-skins/illustrated/sleigh-bell-social-header.webp')",
     "--genre-base": "#102821",
     "--genre-edge": "#bd934a",
     "--genre-accent": "#ffda90",
@@ -878,12 +878,12 @@
   "layout": "genre",
   "title": "words",
   "assets": [
-    "assets/radio-skins/illustrated/harvest-supper-header.png",
-    "assets/radio-skins/illustrated/harvest-supper-portrait.png",
-    "assets/radio-skins/illustrated/harvest-supper-body.png"
+    "assets/radio-skins/illustrated/harvest-supper-header.webp",
+    "assets/radio-skins/illustrated/harvest-supper-portrait.webp",
+    "assets/radio-skins/illustrated/harvest-supper-body.webp"
   ],
   "variables": {
-    "--genre-art": "url('assets/radio-skins/illustrated/harvest-supper-header.png')",
+    "--genre-art": "url('assets/radio-skins/illustrated/harvest-supper-header.webp')",
     "--genre-base": "#241510",
     "--genre-edge": "#bf8c53",
     "--genre-accent": "#ffdc9e",

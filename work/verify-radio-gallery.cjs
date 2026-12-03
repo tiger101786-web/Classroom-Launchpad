@@ -26,7 +26,7 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
       if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles.css"><div id="coltRadioRoot" class="colt-radio-root"></div><script src="/colt-radio.js"></script>' });
       const file = path.join(root, decodeURIComponent(url.pathname));
       if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({ status: 404, body: '' });
-      return route.fulfill({ body: fs.readFileSync(file), contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : 'application/octet-stream' });
+      return route.fulfill({ body: fs.readFileSync(file), contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.png') ? 'image/png' : 'application/octet-stream' });
     });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
@@ -53,6 +53,13 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
       await page.waitForFunction(() => document.querySelector('.radio-gallery').style.opacity === '1');
       assert.equal(await menu.locator('[data-radio-skin-choice]').count(), definitions.length);
       await checkAlphabetical();
+      const cards = menu.locator('.radio-gallery-choice');
+      await menu.locator('.radio-gallery-choice img').first().waitFor({state:'attached'});
+      assert(await menu.locator('.radio-gallery-choice img').count() < definitions.length * 2, 'Distant rows stay unloaded');
+      for (const card of await cards.all()) {
+        await card.scrollIntoViewIfNeeded();
+        await card.locator('img').first().waitFor({state:'attached'});
+      }
       const thumbnails = await menu.locator('.radio-gallery-choice').evaluateAll(async cards => Promise.all(cards.map(async card => {
         const images = [...card.querySelectorAll('img')];
         await Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); }));
@@ -60,8 +67,8 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
       })));
       for (const item of thumbnails) {
         assert(item.loaded && item.sources.length === 2, item.id + ': both thumbnail images load');
-        assert(item.sources.some(src => src.endsWith(item.id + '-scene.png')));
-        assert(item.sources.some(src => src.endsWith(item.id + '-colt.png')));
+        assert(item.sources.some(src => src.endsWith(item.id + '-scene.webp')));
+        assert(item.sources.some(src => src.endsWith(item.id + '-colt.webp')));
         assert.equal(item.height, 82, 'Consistent thumbnail height');
       }
       const colors = await menu.evaluate(element => {
@@ -147,7 +154,7 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
         await page.keyboard.press('Escape'); assert(await panel.isVisible()); assert(!(await menu.isVisible()));
       }
       requests.length = 0;
-      console.log('PASS ' + theme + ': all 41 corrected thumbnails; site palette; Original first; other skins alphabetical in all categories; search/empty states; filters; keyboard; selection/reset; preserved audio; mobile/short viewports.');
+      console.log('PASS ' + theme + ': all verified thumbnails; site palette; Original first; other skins alphabetical in all categories; search/empty states; filters; keyboard; selection/reset; preserved audio; mobile/short viewports.');
     }
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

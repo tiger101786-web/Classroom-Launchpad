@@ -1,6 +1,7 @@
 // Render thumbnail assets from the actual player so every atlas layout uses its real crop.
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
+const sharp = require('sharp');
 const definitions = require('../radio-skin-definitions.js');
 const root = path.resolve(__dirname, '..');
 const output = process.env.RADIO_THUMBNAIL_OUTPUT || path.join(root, 'assets/radio-gallery-thumbnails');
@@ -48,6 +49,13 @@ const output = process.env.RADIO_THUMBNAIL_OUTPUT || path.join(root, 'assets/rad
         document.querySelector('.colt-radio-heading').style.visibility = '';
         document.querySelector('.colt-radio-header-actions').style.visibility = '';
       });
+      for (const layer of ['scene', 'colt']) {
+        const base = path.join(output, skin.id + '-' + layer);
+        const preview = sharp(base + '.png');
+        if (layer === 'scene') preview.resize({ height: 192, withoutEnlargement: true }).webp({ quality: 92 });
+        else preview.webp({ lossless: true });
+        await preview.toFile(base + '.webp');
+      }
       console.log('Rendered ' + skin.label);
     }
     console.log('Saved ' + definitions.filter(skin => !selectedIds || selectedIds.includes(skin.id)).length * 2 + ' scene/portrait PNGs to ' + output);
