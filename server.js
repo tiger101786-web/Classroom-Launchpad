@@ -2902,6 +2902,13 @@ function applyStudentSpotlightPreviewSelection(entries, selected) {
   )));
 }
 
+function readStudentSpotlightForMedia(id) {
+  // A lookup returns a freshly normalized record, so other database tables need no copy.
+  const db = databaseReadCache && databaseFileVersion() === databaseReadCache.version
+    ? databaseReadCache.data : readDb();
+  return findStudentSpotlight(db, id);
+}
+
 async function handleStudentSpotlightsApi(req, res, pathname) {
   if (!pathname.startsWith("/api/student-spotlights")) return false;
   const session = requireRole(req, res, ["student", "teacher"]);
@@ -2933,9 +2940,8 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
 
   const thumbnailMatch = pathname.match(/^\/api\/student-spotlights\/([^/]+)\/thumbnail$/);
   if (thumbnailMatch && ["GET", "HEAD"].includes(req.method)) {
-    const db = readDb();
     const id = decodeURIComponent(thumbnailMatch[1]);
-    let item = findStudentSpotlight(db, id);
+    let item = readStudentSpotlightForMedia(id);
     const visible = canViewStudentSpotlight(item, session);
     if (visible) item = await ensureStudentSpotlightThumbnail(item);
     const thumbnailPath = visible ? studentSpotlightThumbnailPath(item) : "";
@@ -2957,13 +2963,21 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
 
   const fileMatch = pathname.match(/^\/api\/student-spotlights\/([^/]+)\/file$/);
   if (fileMatch && ["GET", "HEAD"].includes(req.method)) {
-    const db = readDb();
     const id = decodeURIComponent(fileMatch[1]);
-    const item = findStudentSpotlight(db, id);
+    const item = readStudentSpotlightForMedia(id);
     const visible = canViewStudentSpotlight(item, session);
     const filePath = visible ? studentSpotlightFilePath(item) : "";
     if (!filePath || !fs.existsSync(filePath)) {
       sendJson(res, 404, { error: "That featured-work file is unavailable." });
+      return true;
+    }
+    const image = item.mediaMimeType.startsWith("image/");
+    const cacheHeaders = image
+      ? { "Cache-Control": "private, no-cache", ETag: `"${crypto.createHash("sha256").update(item.mediaStoredName).digest("hex")}"` }
+      : { "Cache-Control": "private, no-store" };
+    if (image && req.headers["if-none-match"] === cacheHeaders.ETag) {
+      res.writeHead(304, cacheHeaders);
+      res.end();
       return true;
     }
     const stats = fs.statSync(filePath);
@@ -2971,7 +2985,7 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
       "Content-Type": item.mediaMimeType || "application/octet-stream",
       "Content-Length": stats.size,
       "Content-Disposition": `inline; filename="${safeDownloadName(item.mediaOriginalName)}"`,
-      "Cache-Control": "private, no-store",
+      ...cacheHeaders,
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'"
     });

@@ -2765,7 +2765,7 @@ function renderStudentSpotlightPreview() {
         <button class="primary-btn" type="button" data-action="openStudentSpotlights">Open Student Spotlight</button>
       </div>
       <div class="student-spotlight-preview-artwork">
-        <img src="assets/student-spotlight-home-art.png?v=20260906-spotlight-stage-v2" alt="Creative Work, Great Ideas, Student Success">
+        <img src="assets/student-spotlight-home-art.webp" alt="Creative Work, Great Ideas, Student Success">
       </div>
     </section>
   `;

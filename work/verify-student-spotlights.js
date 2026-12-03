@@ -230,6 +230,13 @@ async function waitForServer() {
     assert.equal(normalizedPreview.response.headers.get("content-type"), "image/jpeg");
     assert.match(normalizedPreview.response.headers.get("content-disposition"), /slide-preview\.jpg/);
 
+    const previewTag = normalizedPreview.response.headers.get("etag");
+    assert.ok(previewTag);
+    const cachedHeaders = { Cookie: studentCookie, "If-None-Match": previewTag };
+    const cached = await request(`/api/student-spotlights/${id}/file`, { headers: cachedHeaders });
+    assert.equal(cached.response.status, 304);
+    assert.equal(cached.payload.length, 0);
+
     const hidden = await request(`/api/student-spotlights/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Origin: origin, Cookie: teacherCookie },
@@ -240,7 +247,7 @@ async function waitForServer() {
     assert.equal(hiddenStudentState.payload.studentSpotlights.length, 0);
 
     for (const resource of ["file", "thumbnail"]) {
-      const blocked = await request(`/api/student-spotlights/${id}/${resource}`, { headers: { Cookie: studentCookie } });
+      const blocked = await request(`/api/student-spotlights/${id}/${resource}`, { headers: cachedHeaders });
       assert.equal(blocked.response.status, 404, `Students must not access hidden ${resource}.`);
     }
     const teacherHiddenFile = await request(`/api/student-spotlights/${id}/file`, { headers: { Cookie: teacherCookie } });
@@ -284,7 +291,7 @@ async function waitForServer() {
     assert.match(appSource, /spotlight-board-top/);
     assert.match(appSource, /spotlight-board-accent/);
     assert.match(appSource, /spotlight-board-stand/);
-    assert.match(appSource, /student-spotlight-home-art\.png\?v=20260906-spotlight-stage-v2/);
+    assert.match(appSource, /student-spotlight-home-art\.webp/);
     assert.match(appSource, /Creative Work, Great Ideas, Student Success/);
     assert.match(appSource, /Students Only/);
     assert.match(appSource, /Feature New Work/);
