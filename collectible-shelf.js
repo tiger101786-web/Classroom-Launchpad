@@ -656,14 +656,20 @@
     'treasure-chest':[8,961,245,279], phoenix:[268,938,236,303], potion:[523,955,190,288],
     beignets:[718,988,299,252], cupcake:[1026,943,213,299]
   };
-  function sprite(id, thumbnail = false) {
+  function sprite(id, thumbnail = false, original = false) {
     const item = items.find(item => item.id === id);
     if (!item) return '<span class="shelf-empty" aria-label="Empty spot"></span>';
     const asset = standalone[item.id] || (expansion[item.id] ? { source:'assets/shelf-collectibles-expansion.png', width:1254, height:1254, bounds:expansion[item.id] } : null) || (discovery[item.id] ? { source:'assets/shelf-collectibles-discovery.png', width:1254, height:1254, bounds:discovery[item.id] } : null);
-    const [x,y,w,h] = asset ? asset.bounds : bounds[item.row * 6 + item.column];
-    const source = asset?.source || 'assets/shelf-collectibles.png';
+    const [sourceX,sourceY,w,h] = asset ? asset.bounds : bounds[item.row * 6 + item.column];
+    // Card files contain just this collectible, including its transparent edges.
+    // Keep using the native bounds below so its scale and baseline match the full-size art.
+    const cropped = thumbnail && !original && !asset?.clip;
+    const source = cropped ? 'assets/chooser-previews/objects/' + id + '.webp' : asset?.source || 'assets/shelf-collectibles.png';
+    const x = cropped ? 0 : sourceX, y = cropped ? 0 : sourceY;
+    const sheetWidth = cropped ? w : (asset?.width || 1254);
+    const sheetHeight = cropped ? h : (asset?.height || 1254);
     const car = item.category === 'JDM Model Cars';
-    if (car && thumbnail) return `<svg class="shelf-object shelf-car-thumbnail" role="img" aria-label="${item.name}" viewBox="${x} ${y} ${w} ${h}"><image href="${source}" width="${asset.width}" height="${asset.height}"/></svg>`;
+    if (car && thumbnail) return `<svg class="shelf-object shelf-car-thumbnail" role="img" aria-label="${item.name}" viewBox="${x} ${y} ${w} ${h}"><image href="${source}" width="${sheetWidth}" height="${sheetHeight}"/></svg>`;
     const anime = item.category === 'Anime';
     // Every collectible shares the statue sizing and bottom baseline. Wide pieces
     // retain their proportions and stay inside the space between neighboring slots.
@@ -677,9 +683,9 @@
     const bottom = dumpling && !thumbnail ? -8 : 4;
     if (asset?.directImage || anime || item.category === 'Superheroes' || id === 'peace-sign-girl' || id === 'verity-statue' || id.startsWith('toy-story-')) {
       // Render the original bitmap directly at its final layout size, without SVG/filter rasterization.
-      return `<div class="shelf-object shelf-direct-image${anime ? ' shelf-object-anime' : ''}${asset?.displaySize && !thumbnail ? ' shelf-tall-object' : ''}" role="img" aria-label="${item.name}" style="position:relative;filter:none;aspect-ratio:220 / 350"><div style="position:absolute;overflow:hidden;left:${((220-w*scale)/2 + (thumbnail ? 0 : (asset?.displayOffsetX || 0)))/220*100}%;bottom:${bottom/350*100}%;width:${w*scale/220*100}%;height:${h*scale/350*100}%"><img alt="" src="${source}" style="position:absolute;max-width:none;width:${(asset?.width || 1254)/w*100}%;height:${(asset?.height || 1254)/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%;image-rendering:auto${asset?.clip ? `;clip-path:${asset.clip};clip-rule:nonzero` : ''}"></div></div>`;
+      return `<div class="shelf-object shelf-direct-image${anime ? ' shelf-object-anime' : ''}${asset?.displaySize && !thumbnail ? ' shelf-tall-object' : ''}" role="img" aria-label="${item.name}" style="position:relative;filter:none;aspect-ratio:220 / 350"><div style="position:absolute;overflow:hidden;left:${((220-w*scale)/2 + (thumbnail ? 0 : (asset?.displayOffsetX || 0)))/220*100}%;bottom:${bottom/350*100}%;width:${w*scale/220*100}%;height:${h*scale/350*100}%"><img alt="" src="${source}" style="position:absolute;max-width:none;width:${sheetWidth/w*100}%;height:${sheetHeight/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%;image-rendering:auto${asset?.clip ? `;clip-path:${asset.clip};clip-rule:nonzero` : ''}"></div></div>`;
     }
-    return `<svg class="shelf-object${anime ? ' shelf-object-anime' : ''}${asset?.displaySize && !thumbnail ? ' shelf-tall-object' : ''}" style="aspect-ratio:220 / ${height}" role="img" aria-label="${item.name}" viewBox="0 0 220 ${height}"><svg x="${(220-w*scale)/2 + (thumbnail ? 0 : (asset?.displayOffsetX || 0))}" y="${height-4-h*scale}" width="${w*scale}" height="${h*scale}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${source}" width="${asset?.width || 1254}" height="${asset?.height || 1254}"${asset?.clip ? ` style="clip-path:${asset.clip};clip-rule:nonzero"` : ''}/></svg></svg>`;
+    return `<svg class="shelf-object${anime ? ' shelf-object-anime' : ''}${asset?.displaySize && !thumbnail ? ' shelf-tall-object' : ''}" style="aspect-ratio:220 / ${height}" role="img" aria-label="${item.name}" viewBox="0 0 220 ${height}"><svg x="${(220-w*scale)/2 + (thumbnail ? 0 : (asset?.displayOffsetX || 0))}" y="${height-4-h*scale}" width="${w*scale}" height="${h*scale}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${source}" width="${sheetWidth}" height="${sheetHeight}"${asset?.clip ? ` style="clip-path:${asset.clip};clip-rule:nonzero"` : ''}/></svg></svg>`;
   }
   function art(value, interactive = false, active = 0) {
     const state = clean(value);
@@ -732,6 +738,12 @@
     document.body.append(dialog);
     const preview=dialog.querySelector('#shelfPreview'), choices=dialog.querySelector('#shelfChoices'), themeChoices=dialog.querySelector('.shelf-theme-grid'), search=dialog.querySelector('#shelfSearch'), category=dialog.querySelector('#shelfCategory');
     dialog.querySelector('#shelfEnabled').checked=draft.enabled;
+    choices.addEventListener('error', event => {
+      const card = event.target.closest?.('[data-shelf-item]');
+      if (!card || card.dataset.originalArt) return;
+      card.dataset.originalArt = 'true';
+      card.querySelector('.shelf-object').outerHTML = sprite(card.dataset.shelfItem, true, true);
+    }, true);
     const browse=dialog.querySelector('.shelf-browse-area');
     // Measure the space left after real fonts, controls, zoom and preview layout.
     const pageSize=()=>{
@@ -773,7 +785,7 @@
       const visible=matches.slice(pages[tab]*size,(pages[tab]+1)*size);
       if(!layoutOnly)anchors[tab]=visible[0]?.id || null;
       choices.innerHTML=tab==='objects'?visible.map(item=>'<button type="button" data-shelf-item="'+item.id+'" aria-pressed="'+(draft.slots[active]===item.id)+'">'+sprite(item.id,true)+'<strong>'+item.name+'</strong></button>').join(''):'';
-      themeChoices.innerHTML=tab==='styles'?visible.map(theme=>'<button type="button" data-shelf-theme-choice="'+theme.id+'" aria-pressed="'+(draft.theme===theme.id)+'"><span class="collectible-shelf" data-shelf-theme="'+theme.id+'" aria-hidden="true"><span class="shelf-board"></span></span><strong>'+theme.name+'</strong></button>').join(''):'';
+      themeChoices.innerHTML=tab==='styles'?visible.map(theme=>'<button type="button" data-shelf-theme-choice="'+theme.id+'" aria-pressed="'+(draft.theme===theme.id)+'"><span class="collectible-shelf" data-shelf-theme="'+theme.id+'" aria-hidden="true"><span class="shelf-board" style="background-image:url(assets/chooser-previews/shelves/'+theme.id+'.webp)"></span></span><strong>'+theme.name+'</strong></button>').join(''):'';
       dialog.querySelector('#shelfResults').textContent=matches.length?matches.length+' '+(tab==='objects'?'objects · '+['Left','Middle','Right'][active]+' spot':'shelf styles'):'No matches. Try another search or category.';
       dialog.querySelector('#shelfPageStatus').textContent='Page '+(pages[tab]+1)+' of '+count;
       dialog.querySelector('#shelfPrevious').disabled=saving || pages[tab]===0;
