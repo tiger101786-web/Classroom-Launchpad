@@ -1882,8 +1882,41 @@ body[data-theme=night] .colt-radio-skin-menu.radio-gallery{color-scheme:dark}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] :is(.colt-radio-heading-mark,.colt-radio-stream-artwork){background:#192641 url('assets/radio-skins/illustrated/bethlehem-starlight-magi.webp') center / cover no-repeat;border:2px solid #ecc472;box-shadow:0 0 0 2px #1b315c,0 0 8px #281302}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-stream-artwork{background-image:url('assets/radio-skins/illustrated/bethlehem-starlight-magi-square.webp')}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-heading h2{font:small-caps 900 clamp(22px,6vw,30px)/1 Georgia,serif;color:#fff0bb;letter-spacing:-.055em;text-shadow:0 2px #354a70,1px 3px #141b32,0 0 5px #30150b}
-.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-filter.is-active,.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play{background:linear-gradient(#9b3347,#571327);color:#fff0ca;border-color:#edc978}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] {--bethlehem-frame:url("assets/radio-skins/illustrated/bethlehem-starlight-nativity.webp")}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-filter.is-active {
+  background:linear-gradient(#ffebba,#ecc574 66%,#d8ac60);
+  color:#211b23; border-color:#fff0c1; text-shadow:none;
+  box-shadow:inset 0 -3px #916a33,inset 0 1px #fff6d8;
+}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-filter.is-active .colt-radio-filter-icon {color:currentColor;filter:none}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-station{border-radius:6px;box-shadow:inset 0 0 0 2px #dfbe761d!important}
-.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play{background:linear-gradient(#306347,#143a2c)}
-.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note{background:#0b162bed;color:#ffedc5}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-now-playing {
+  --star-width:clamp(90px,25vw,104px);
+  grid-template-columns:auto minmax(0,1fr) var(--star-width);
+}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play {
+  position:relative; isolation:isolate; box-sizing:border-box;
+  width:var(--star-width); height:auto; aspect-ratio:100/128;
+  padding:0 0 calc(var(--star-width) * .14); border:0; border-radius:4px;
+  background:transparent url("assets/radio-skins/illustrated/bethlehem-jeweled-star.svg?v=lightshafts") center / contain no-repeat;
+  color:#fff4cd; font:700 22px/1 Arial,sans-serif; text-shadow:0 1px 2px #57370f;
+  box-shadow:none; filter:none;
+}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play::before {
+  content:""; position:absolute; z-index:-1; left:50%; top:44.53125%;
+  transform:translate(-50%,-50%); width:48px; height:48px; box-sizing:border-box;
+  border-radius:50%; border:2px solid #ffe0a0;
+  background:linear-gradient(155deg,#e1b665,#a7742f 49%,#855723 55%,#be914a);
+  box-shadow:0 0 0 1px #e4b560,inset 0 1px 1px #fff2bd,inset 0 -2px 3px #744719;
+}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play:hover {filter:brightness(1.06)}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-play:focus-visible {outline:2px solid #ffe4a1;outline-offset:2px}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note {background:#0b162bed;color:#ffedc5;padding:10px 55px 8px; border-bottom:7px solid transparent; border-image:var(--bethlehem-frame) 0 0 45 / 0 0 7px stretch}
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note::before,.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note::after {
+  content:""; width:54px; height:35px; top:0; left:0; opacity:1;
+  background:var(--bethlehem-frame) left top / 315px auto no-repeat; pointer-events:none;
+  mask-image:radial-gradient(ellipse at 23% 0%,black 42%,transparent 76%);
+}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-player{background:linear-gradient(115deg,#1d3155f8,#101d38f5)!important;border-color:#cb9f56}
+
+.colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note::after {left:auto;right:0;transform:scaleX(-1)}
