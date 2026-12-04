@@ -12485,6 +12485,29 @@ body:not([data-theme="night"]) .launchpad-colt-setting-status { color:#000; }
 .student-spotlight-page.is-gallery .student-spotlight-card .student-spotlight-byline { margin-bottom: 8px; color: #ff3f73; }
 .student-spotlight-page.is-gallery .student-spotlight-card-copy > p:not(.student-spotlight-byline) { margin: 0 0 12px; color: #cfbec4; line-height: 1.35; }
 .spotlight-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.spotlight-card-actions:has(.spotlight-video) {
+  align-self: stretch;
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+.spotlight-card-actions .spotlight-video,
+.student-spotlight-page.is-gallery .spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px;
+  font-size: .875rem;
+  text-decoration: none;
+}
+.spotlight-card-actions:has(.spotlight-video) .spotlight-like { padding-inline: 8px; gap: 4px; }
+.spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project span { display: none; }
+.spotlight-card-actions .spotlight-video span { font-size: .75em; }
 .spotlight-like {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 44px; padding: 6px 12px; border: 1px solid #866571; border-radius: 999px;

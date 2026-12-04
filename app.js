@@ -2801,8 +2801,8 @@ function renderStudentSpotlightCard(item) {
         ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ""}
         <div class="spotlight-card-actions">
           ${renderSpotlightLike(item)}
-          ${item.hasVideo ? `<a class="outline-btn" href="/api/student-spotlights/${encodeURIComponent(item.id)}/video" target="_blank" rel="noopener">Watch Video</a>` : ""}
-          ${openUrl ? `<button class="primary-btn student-spotlight-view-project" type="button" data-action="open" data-url="${escapeHtml(openUrl)}">View Project <span aria-hidden="true">&#8594;</span></button>` : ""}
+          ${item.hasVideo ? `<a class="outline-btn spotlight-video" href="/api/student-spotlights/${encodeURIComponent(item.id)}/video" target="_blank" rel="noopener" aria-label="Watch video for ${escapeHtml(item.title)}"><span aria-hidden="true">▶</span> Video</a>` : ""}
+          ${openUrl ? `<button class="primary-btn student-spotlight-view-project" type="button" data-action="open" data-url="${escapeHtml(openUrl)}">${item.hasVideo ? "Project" : "View Project"} <span aria-hidden="true">&#8594;</span></button>` : ""}
         </div>
       </div>
     </article>
