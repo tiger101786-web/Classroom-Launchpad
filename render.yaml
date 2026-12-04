@@ -2,7 +2,7 @@ services:
   - type: web
     name: classroom-launchpad
     runtime: node
-    plan: starter
+    plan: 1c-2g
     buildCommand: npm install && node work/precompress-startup.cjs
     startCommand: npm start
     healthCheckPath: /api/health
