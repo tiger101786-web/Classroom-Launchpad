@@ -3,5 +3,6 @@ data/*.tmp
 data/student-submissions/
 data/assignment-files/
 node_modules/
+work/startup-gzip.generated.json*
 work/auth-api-test-data*/
 work/auth-ui-test-data*/

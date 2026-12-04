@@ -676,7 +676,7 @@ function publicStudentSpotlight(item, teacher = false, session = null) {
     id: item.id,
     title: item.title,
     likeCount: votes.length,
-    likedByMe: Boolean(session && votes.includes(spotlightVoterKey(item.id, session))),
+    likedByMe: Boolean(votes.length && session && votes.includes(spotlightVoterKey(item.id, session))),
     collectionName: item.collectionName,
     folderPreviewPosition: item.folderPreviewPosition,
     description: item.description,
@@ -1091,7 +1091,10 @@ function publicApprovedThreads(entries) {
 }
 
 function visibleApprovedThreads(entries, session) {
-  const threads = publicApprovedThreads(entries);
+  return filterApprovedThreads(publicApprovedThreads(entries), session);
+}
+
+function filterApprovedThreads(threads, session) {
   if (session && session.role === "teacher") return threads;
   const grade = cleanColtCornerGrade(session && session.grade);
   if (!grade) return [];
@@ -1122,8 +1125,8 @@ function moderationItem(post, type, threadId = "") {
   };
 }
 
-function teacherModerationData(db) {
-  const all = migrateGradeScopedThreads(db.threads).flatMap(thread => [
+function teacherModerationData(db, threads = migrateGradeScopedThreads(db.threads)) {
+  const all = threads.flatMap(thread => [
     moderationItem(thread, "topic"),
     ...(thread.replies || []).map(reply => ({
       ...moderationItem(reply, "reply", thread.id),
@@ -1141,11 +1144,11 @@ function teacherModerationData(db) {
   };
 }
 
-function studentPendingModeration(db, session) {
+function studentPendingModeration(db, session, threads = migrateGradeScopedThreads(db.threads)) {
   if (!session || session.role !== "student") return [];
   const authorKey = studentAuthorKey(session);
   const grade = cleanColtCornerGrade(session.grade);
-  return migrateGradeScopedThreads(db.threads).filter(thread => thread.audienceGrade === grade).flatMap(thread => [
+  return threads.filter(thread => thread.audienceGrade === grade).flatMap(thread => [
     ...(thread.authorKey === authorKey && thread.moderationStatus === "needs_review"
       ? [moderationItem(thread, "topic")]
       : []),
@@ -1496,15 +1499,15 @@ function ifRangeAllowsPartialResponse(req, etag, modifiedAt) {
 }
 
 function requestAcceptsGzip(req) {
-  return String(req.headers["accept-encoding"] || "")
-    .split(",")
-    .map(value => value.trim().toLowerCase())
-    .some(value => {
-      const [encoding, ...parameters] = value.split(";").map(part => part.trim());
-      if (encoding !== "gzip" && encoding !== "*") return false;
-      const quality = parameters.find(parameter => parameter.startsWith("q="));
-      return !quality || Number(quality.slice(2)) > 0;
-    });
+  let wildcard = false;
+  for (const choice of String(req.headers["accept-encoding"] || "").toLowerCase().split(",")) {
+    const [encoding, ...params] = choice.split(";").map(part => part.trim());
+    const quality = params.find(part => part.startsWith("q="));
+    const accepted = !quality || Number(quality.slice(2)) > 0;
+    if (encoding === "gzip") return accepted;
+    if (encoding === "*") wildcard = accepted;
+  }
+  return wildcard;
 }
 
 function ensureDb() {
@@ -1881,7 +1884,10 @@ function isStudentMuted(db, session) {
 }
 
 function visibleDirectMessages(entries, session) {
-  const messages = normalizeDirectMessages(entries);
+  return filterDirectMessages(normalizeDirectMessages(entries), session);
+}
+
+function filterDirectMessages(messages, session) {
   if (!session) return [];
   if (session.role === "teacher") return messages;
   if (session.role !== "student") return [];
@@ -1889,38 +1895,41 @@ function visibleDirectMessages(entries, session) {
   return messages.filter(message => message.studentEmail === email);
 }
 
+// Only cache shared, normalized records on the current database snapshot.
+// Visibility, likes, expirations and private responses are evaluated for each request.
+function stateCollections(db) {
+  const cache = databaseReadCache?.data === db ? databaseReadCache : null;
+  if (cache?.collections) return cache.collections;
+  // readDb() has already migrated the snapshot's threads.
+  const threads = db.threads;
+  const collections = {
+    threads,
+    approvedThreads: threads.filter(isApprovedPost).map(thread => publicPost(thread, "topic")),
+    directMessages: normalizeDirectMessages(db.directMessages),
+    studentSpotlights: normalizeStudentSpotlights(db.studentSpotlights),
+    coltCustomizations: normalizeColtCustomizations(db.coltCustomizations),
+    assignments: normalizeAssignments(db.assignments),
+    submissions: normalizeSubmissions(db.submissions)
+  };
+  if (cache) cache.collections = collections;
+  return collections;
+}
+
 function publicState(db, session) {
   const signedIn = session && ["student", "teacher"].includes(session.role);
   const teacher = session && session.role === "teacher";
-  const assignments = normalizeAssignments(db.assignments);
-  const submissions = normalizeSubmissions(db.submissions);
-  const visibleAssignments = teacher
-    ? assignments
-    : (session && session.role === "student"
-        ? assignments.filter(assignment => (
-          assignment.status === "open" && (!assignment.grades.length || assignment.grades.includes(cleanGrade(session.grade)))
-        ) || submissions.some(submission => (
-          submission.assignmentId === assignment.id && submission.studentEmail === normalizeEmail(session.email)
-        )))
-        : []);
-  const visibleSubmissions = teacher
-    ? submissions
-    : (session && session.role === "student"
-        ? submissions.filter(submission => submission.studentEmail === normalizeEmail(session.email))
-        : []);
+  const collections = signedIn ? stateCollections(db) : null;
   const now = Date.now();
-  const studentSpotlights = normalizeStudentSpotlights(db.studentSpotlights);
-  const visibleSpotlights = studentSpotlights.filter(item => canViewStudentSpotlight(item, session, now));
+  const visibleSpotlights = signedIn ? collections.studentSpotlights.filter(item => canViewStudentSpotlight(item, session, now)) : [];
   return {
     links: Array.isArray(db.links) ? normalizeLinks(db.links) : null,
-    threads: signedIn ? visibleApprovedThreads(db.threads, session) : [],
-    directMessages: signedIn ? visibleDirectMessages(db.directMessages, session) : [],
-    pendingModeration: session && session.role === "student" ? studentPendingModeration(db, session) : [],
-    ...(teacher ? { moderation: teacherModerationData(db) } : {}),
+    threads: signedIn ? filterApprovedThreads(collections.approvedThreads, session) : [],
+    directMessages: signedIn ? filterDirectMessages(collections.directMessages, session) : [],
+    pendingModeration: session && session.role === "student" ? studentPendingModeration(db, session, collections.threads) : [],
+    ...(teacher ? { moderation: teacherModerationData(db, collections.threads) } : {}),
     mutedStudents: teacher ? db.mutedStudents : [],
     websiteRequests: teacher ? db.websiteRequests : [],
-    assignments: visibleAssignments.map(publicAssignmentRecord),
-    submissions: visibleSubmissions.map(submission => ({ ...submission, storedName: undefined })),
+    ...(signedIn ? assignmentApiPayload(db, session, collections) : { assignments: [], submissions: [] }),
     studentSpotlights: visibleSpotlights.map(item => publicStudentSpotlight(item, teacher, session)),
     leaderboards: db.leaderboards,
     dailyLaunch: publicDailyLaunch(db.dailyLaunch, session),
@@ -1930,7 +1939,7 @@ function publicState(db, session) {
       ? { enabled: db.launchpadColt.enabled !== false, updatedAt: String(db.launchpadColt.updatedAt || "") }
       : { ...defaultDb.launchpadColt },
     coltCustomization: signedIn
-      ? normalizeColtCustomizations(db.coltCustomizations)[coltCustomizationAccountKey(session)] || { ...defaultColtCustomization }
+      ? collections.coltCustomizations[coltCustomizationAccountKey(session)] || { ...defaultColtCustomization }
       : { ...defaultColtCustomization },
     auth: publicSession(session, db),
     coltCornerLocked: !signedIn,
@@ -2142,7 +2151,7 @@ async function handleAuthApi(req, res, pathname) {
     sendJson(res, 200, {
       studentEmailDomain: allowedStudentDomain,
       studentLoginConfigured: Boolean(configuredSessionSecret),
-      teacherConfigured: Boolean(initialTeacherPin || readDb().teacherPin)
+      teacherConfigured: Boolean(initialTeacherPin || readDbSnapshot().teacherPin)
     });
     return true;
   }
@@ -2605,9 +2614,21 @@ function publicAssignmentRecord(assignment) {
   return { ...assignment, attachmentStoredName: undefined };
 }
 
-function assignmentApiPayload(db, session) {
-  const state = publicState(db, session);
-  return { assignments: state.assignments || [], submissions: state.submissions || [] };
+function assignmentApiPayload(db, session, collections) {
+  const teacher = session.role === "teacher";
+  const email = normalizeEmail(session.email);
+  const grade = cleanGrade(session.grade);
+  const submissions = collections?.submissions || normalizeSubmissions(db.submissions);
+  const assignments = collections?.assignments || normalizeAssignments(db.assignments);
+  const visibleSubmissions = teacher ? submissions : submissions.filter(item => item.studentEmail === email);
+  const submittedIds = new Set(visibleSubmissions.map(item => item.assignmentId));
+  const visibleAssignments = teacher ? assignments : assignments.filter(item =>
+    (item.status === "open" && (!item.grades.length || item.grades.includes(grade))) || submittedIds.has(item.id)
+  );
+  return {
+    assignments: visibleAssignments.map(publicAssignmentRecord),
+    submissions: visibleSubmissions.map(item => ({ ...item, storedName: undefined }))
+  };
 }
 
 function studentSpotlightFilePath(item) {
@@ -2956,7 +2977,7 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
   if (!session) return true;
 
   if (req.method === "GET" && pathname === "/api/student-spotlights") {
-    sendJson(res, 200, studentSpotlightPayload(readDb(), session));
+    sendJson(res, 200, studentSpotlightPayload(readDbSnapshot(), session));
     return true;
   }
 
@@ -3285,7 +3306,7 @@ async function handleAssignmentsApi(req, res, pathname) {
   if (!session) return true;
 
   if (req.method === "GET" && pathname === "/api/assignments") {
-    sendJson(res, 200, assignmentApiPayload(readDb(), session));
+    sendJson(res, 200, assignmentApiPayload(readDbSnapshot(), session));
     return true;
   }
 
@@ -3330,7 +3351,7 @@ async function handleAssignmentsApi(req, res, pathname) {
     const db = readDb();
     const id = decodeURIComponent(assignmentAttachment[1]);
     const assignment = normalizeAssignments(db.assignments).find(item => item.id === id);
-    const visible = assignment && publicState(db, session).assignments.some(item => item.id === id);
+    const visible = assignment && assignmentApiPayload(db, session).assignments.some(item => item.id === id);
     if (!visible || !assignment.attachmentStoredName) {
       sendJson(res, 404, { error: "Assignment file not found." });
       return true;
@@ -3868,7 +3889,7 @@ async function handleClassroomPassApi(req, res, pathname) {
   }
 
   if (req.method === "GET" && pathname === "/api/classroom-pass") {
-    sendJson(res, 200, classroomPassPayload(readDb(), session));
+    sendJson(res, 200, classroomPassPayload(readDbSnapshot(), session));
     return true;
   }
 
@@ -4010,7 +4031,7 @@ async function handleApi(req, res, pathname) {
     sendJson(res, 200, {
       ok: true,
       studentLoginConfigured: Boolean(configuredSessionSecret),
-      teacherAuthConfigured: Boolean(initialTeacherPin || readDb().teacherPin)
+      teacherAuthConfigured: Boolean(initialTeacherPin || readDbSnapshot().teacherPin)
     });
     return true;
   }
@@ -4027,11 +4048,11 @@ async function handleApi(req, res, pathname) {
   if (req.method === 'GET' && bannerImageRequest) {
     const allowed = requireRole(req, res, ['student', 'teacher']);
     if (!allowed) return true;
-    const db = readDb();
+    const db = readDbSnapshot();
     const id = bannerImageRequest[1];
     const owner = bannerImageRequest[2];
     const active = (owner === teacherAuthorKey && db.teacherProfileBanner === id) ||
-      normalizeApprovedStudents(db.approvedStudents).some(s => s.profileBanner === id && studentAuthorKey(s) === owner);
+      db.approvedStudents.some(s => s.profileBanner === id && studentAuthorKey(s) === owner);
     const source = pathname.startsWith('/api/profile-banner-source/');
     if (source && owner !== (allowed.role === 'teacher' ? teacherAuthorKey : studentAuthorKey(allowed))) {
       sendJson(res, 404, {error:'That banner is not available.'}); return true;
@@ -4047,8 +4068,8 @@ async function handleApi(req, res, pathname) {
     const allowed = requireRole(req, res, ["student", "teacher"]);
     if (!allowed) return true;
     const authorKey = avatarRequest[1];
-    const db = readDb();
-    const studentOwner = normalizeApprovedStudents(db.approvedStudents).find(student => (
+    const db = readDbSnapshot();
+    const studentOwner = db.approvedStudents.find(student => (
       student.avatarUpdatedAt && studentAuthorKey({ email: student.email }) === authorKey
     ));
     const teacherOwner = authorKey === teacherAuthorKey && Number.isFinite(Date.parse(db.teacherAvatarUpdatedAt));
@@ -4322,12 +4343,12 @@ async function handleApi(req, res, pathname) {
     return true;
   }
   if (req.method === "GET" && pathname === "/api/state") {
-    sendJson(res, 200, publicState(readDb(), session));
+    sendJson(res, 200, publicState(readDbSnapshot(), session));
     return true;
   }
 
   if (req.method === "GET" && pathname === "/api/launchpad-colt/config") {
-    const config = readDb().launchpadColt;
+    const config = readDbSnapshot().launchpadColt;
     sendJson(res, 200, {
       enabled: !config || config.enabled !== false,
       updatedAt: config && typeof config.updatedAt === "string" ? config.updatedAt : ""
@@ -4353,7 +4374,7 @@ async function handleApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/launchpad-colt/customization") {
     const allowed = requireRole(req, res, ["student", "teacher"]);
     if (!allowed) return true;
-    const customizations = normalizeColtCustomizations(readDb().coltCustomizations);
+    const customizations = normalizeColtCustomizations(readDbSnapshot().coltCustomizations);
     sendJson(res, 200, {
       customization: customizations[coltCustomizationAccountKey(allowed)] || { ...defaultColtCustomization }
     });
@@ -4365,7 +4386,13 @@ async function handleApi(req, res, pathname) {
     const allowed = requireRole(req, res, ["student", "teacher"]);
     if (!allowed) return true;
     try {
-      const input = req.method === "PUT" ? await readBody(req) : null;
+      if (req.method === "GET") {
+        const key = coltCustomizationAccountKey(allowed);
+        const record = readDbSnapshot().companionPreferences?.[key];
+        sendJson(res, 200, { preferences: normalizeCompanionPreference(record) });
+        return true;
+      }
+      const input = await readBody(req);
       if(input?.squishyName!==undefined&&(typeof input.squishyName!=='string'||Array.from(input.squishyName).length>16||/[\u0000-\u001f\u007f]/.test(input.squishyName)))throw new Error('Use a Squishy name of up to 16 characters.');
       if(input?.squishyNameplate!==undefined&&typeof input.squishyNameplate!=='boolean')throw new Error('Choose a valid Squishy nameplate setting.');
       if(input?.labubu!==undefined){const p=input.labubu;if(!p||typeof p!=='object'||Array.isArray(p)||!Object.hasOwn(LABUBU_SKINS,p.skin)||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||Object.entries(LABUBU_ACCESSORIES).some(([key,values])=>p[key]!==undefined&&!values.includes(p[key]))||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate','platform'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid Labubu settings.');}
@@ -4532,8 +4559,9 @@ async function handleApi(req, res, pathname) {
     try {
       // Read after awaiting the body so simultaneous accounts cannot overwrite each other.
       const body = req.method === 'POST' ? await readBody(req) : null;
-      const db = readDb(), key = radioFavoritesAccountKey(allowed);
-      const records = normalizeMyLaunchpads(db.myLaunchpads);
+      const key = radioFavoritesAccountKey(allowed);
+      const db = req.method === 'GET' ? readDbSnapshot() : readDb();
+      const records = normalizeMyLaunchpads(req.method === 'GET' ? { [key]: db.myLaunchpads?.[key] } : db.myLaunchpads);
       const preferences = records[key] || {favorites:[],recent:[]};
       if (body) {
         if (!['favorite','visit','swap','move','place','clearRecent'].includes(body.action)) throw Error('Unknown Launchpad action.');
@@ -5102,6 +5130,27 @@ async function handleApi(req, res, pathname) {
   return false;
 }
 
+// Build artifacts are optional for local checkouts. Verify against the deployed
+// sources once; an edited file immediately falls back to the ordinary response.
+function loadStartupGzip() {
+  const assets = new Map();
+  try {
+    const manifest = fs.readFileSync(path.join(root, "work", "startup-gzip.generated.json"), "utf8");
+    for (const { name, sha256, gzip } of JSON.parse(manifest)) {
+      const file = path.join(root, name);
+      const stats = fs.statSync(file, { throwIfNoEntry: false });
+      if (!stats?.isFile()) continue;
+      const hash = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+      if (hash !== sha256) continue;
+      assets.set(file, { size: stats.size, mtimeMs: stats.mtimeMs, bytes: Buffer.from(gzip, "base64") });
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") console.warn("Could not read static gzip build: " + error.message);
+  }
+  return assets;
+}
+const startupGzip = loadStartupGzip();
+
 function serveStatic(req, res, url) {
   const pathname = url.pathname;
   if (pathname.startsWith("/data/") || pathname.startsWith("/work/") || pathname.startsWith("/private/")) {
@@ -5158,10 +5207,13 @@ function serveStatic(req, res, url) {
     const extension = path.extname(filePath).toLowerCase();
     const modifiedAt = stats.mtime;
     const compressible = stats.size >= 1024 && compressibleStaticExtensions.has(extension);
-    const canCompress = req.method === "GET" &&
-      !req.headers.range &&
+    const canCompress = !req.headers.range &&
       compressible &&
       requestAcceptsGzip(req);
+    const builtAsset = canCompress && startupGzip.get(filePath);
+    const gzipBytes = builtAsset && builtAsset.size === stats.size && builtAsset.mtimeMs === stats.mtimeMs
+      ? builtAsset.bytes
+      : null;
     const etagEncoding = canCompress ? "-gzip" : "";
     const etag = `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}${etagEncoding}"`;
     const commonHeaders = {
@@ -5212,8 +5264,13 @@ function serveStatic(req, res, url) {
     if (canCompress) {
       res.writeHead(200, {
         ...commonHeaders,
-        "Content-Encoding": "gzip"
+        "Content-Encoding": "gzip",
+        ...(gzipBytes ? { "Content-Length": gzipBytes.length } : {})
       });
+      if (req.method === "HEAD" || gzipBytes) {
+        res.end(req.method === "HEAD" ? undefined : gzipBytes);
+        return;
+      }
       fs.createReadStream(filePath).pipe(zlib.createGzip({ level: 6 })).pipe(res);
       return;
     }
@@ -5431,9 +5488,44 @@ function removeSubmissionFile(submission) {
   } catch {}
 }
 
+// Aggregate slow periods so a Render alert can be matched to application work.
+// Log only counters and durations. URLs, account details and request bodies stay out of logs.
+const loopDelay = require("node:perf_hooks").monitorEventLoopDelay({ resolution: 100 });
+loopDelay.enable();
+let windowStart = performance.now();
+let cpuStart = process.cpuUsage();
+let stateRequests = 0, loginRequests = 0, slowestStateMs = 0, slowestLoginMs = 0;
+setInterval(() => {
+  const now = performance.now();
+  const cpu = process.cpuUsage();
+  const maxLoopDelayMs = Math.round(loopDelay.max / 1e6);
+  if (maxLoopDelayMs >= 750 || slowestStateMs >= 2000 || slowestLoginMs >= 2000) {
+    console.warn("Launchpad slow interval", JSON.stringify({
+      windowSeconds: Math.round((now - windowStart) / 1000),
+      stateRequests, loginRequests, slowestStateMs, slowestLoginMs, maxLoopDelayMs,
+      cpuMs: Math.round((cpu.user - cpuStart.user + cpu.system - cpuStart.system) / 1000),
+      residentMB: Math.round(process.memoryUsage.rss() / 1048576)
+    }));
+  }
+  stateRequests = loginRequests = slowestStateMs = slowestLoginMs = 0;
+  windowStart = now;
+  cpuStart = cpu;
+  loopDelay.reset();
+}, 30000).unref();
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (url.pathname === "/api/state" || url.pathname === "/api/auth/login") {
+      const login = url.pathname === "/api/auth/login";
+      const start = performance.now();
+      if (login) loginRequests++; else stateRequests++;
+      res.once("close", () => {
+        const elapsed = Math.round(performance.now() - start);
+        if (login) slowestLoginMs = Math.max(slowestLoginMs, elapsed);
+        else slowestStateMs = Math.max(slowestStateMs, elapsed);
+      });
+    }
     if (url.pathname.startsWith("/api/") && await handleApi(req, res, url.pathname)) return;
     serveStatic(req, res, url);
   } catch {

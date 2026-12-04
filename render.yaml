@@ -3,7 +3,7 @@ services:
     name: classroom-launchpad
     runtime: node
     plan: starter
-    buildCommand: npm install
+    buildCommand: npm install && node work/precompress-startup.cjs
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

@@ -512,8 +512,8 @@ const sharedBackend = {
     }
     return payload;
   },
-  loadState() {
-    return this.request("/api/state");
+  loadState(signal) {
+    return this.request("/api/state", { signal });
   },
   saveThreads(threads) {
     return this.request("/api/threads", { method: "PUT", body: JSON.stringify({ threads }) });
@@ -557,8 +557,8 @@ const sharedBackend = {
       body: JSON.stringify(update)
     });
   },
-  saveLinks(links) {
-    return this.request("/api/links", { method: "PUT", body: JSON.stringify({ links }) });
+  saveLinks(links, signal) {
+    return this.request("/api/links", { method: "PUT", body: JSON.stringify({ links }), signal });
   },
   saveMutedStudents(students) {
     return this.request("/api/muted-students", { method: "PUT", body: JSON.stringify({ mutedStudents: students }) });
@@ -730,10 +730,10 @@ const sharedBackend = {
     return this.request("/api/leaderboards/import", { method: "PUT", body: JSON.stringify({ leaderboards }) });
   },
   loadAuthConfig() {
-    return this.request("/api/auth/config");
+    return this.request("/api/auth/config", { signal: AbortSignal.timeout(15000) });
   },
   loadSession() {
-    return this.request("/api/auth/session");
+    return this.request("/api/auth/session", { signal: AbortSignal.timeout(15000) });
   },
   registerStudent(account) {
     return this.request("/api/auth/register", { method: "POST", body: JSON.stringify(account) });
@@ -1459,11 +1459,36 @@ let homeNavigationActive = "home-top";
 let clockTimer = null;
 let classTimerClock = null;
 let sharedSyncTimer = null;
-let sharedStateLoads = 0;
+let sharedSyncStarted = false;
+let activeSharedStateRequest = null;
+let sharedSyncFailures = 0;
+let authChangeVersion = 0;
 let classroomPassLoads = 0;
 
-function refreshVisibleSharedState() {
-  if (!document.hidden && sharedStateLoads === 0) return loadSharedState(true);
+function changeAuthSession(session) {
+  authChangeVersion++;
+  activeSharedStateRequest?.abort();
+  authSession = session;
+  sharedSyncFailures = 0;
+}
+
+function sharedSyncInterval() {
+  const liveScreen = ["dashboard", "coltCorner", "thread", "messages", "assignments", "studentSpotlights"].includes(screen.name);
+  if (classTimer.status === "running" || classTimer.status === "paused" || liveScreen) return 4000;
+  return isSignedIn() ? 10000 : 20000;
+}
+
+function scheduleSharedSync(soon = false) {
+  window.clearTimeout(sharedSyncTimer);
+  sharedSyncTimer = null;
+  if (!sharedSyncStarted || document.hidden || activeSharedStateRequest) return;
+  // Recover a missing first snapshot quickly, even on the slower guest homepage cadence.
+  const base = resolveInitialSharedState ? 3000 : sharedSyncInterval();
+  const failures = Math.max(0, sharedSyncFailures - (resolveInitialSharedState ? 1 : 0));
+  const delay = soon && !sharedSyncFailures ? 1000 : Math.min(60000, base * (2 ** failures));
+  sharedSyncTimer = window.setTimeout(() => {
+    if (!document.hidden && !activeSharedStateRequest) loadSharedState(true);
+  }, delay * (0.8 + Math.random() * 0.4));
 }
 
 function refreshVisibleClassroomPass() {
@@ -1472,9 +1497,8 @@ function refreshVisibleClassroomPass() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return;
-  if (sharedSyncTimer) refreshVisibleSharedState();
-  refreshVisibleClassroomPass();
+  scheduleSharedSync(true);
+  if (!document.hidden) refreshVisibleClassroomPass();
 });
 let randomActivity = null;
 let coltRunGame = null;
@@ -1983,10 +2007,15 @@ async function loadSharedState(shouldRender = true) {
   const beforeWithoutActivity = sharedSnapshot(false, false);
   const beforeAuth = JSON.stringify(authSession);
   const beforePostingBlocked = postingBlocked;
-  sharedStateLoads++;
+  activeSharedStateRequest?.abort();
+  const request = new AbortController();
+  activeSharedStateRequest = request;
+  const deadline = window.setTimeout(() => request.abort("timeout"), 15000);
   try {
-    const state = await sharedBackend.loadState();
-    if (state && state.auth) authSession = state.auth;
+    const state = await sharedBackend.loadState(request.signal);
+    if (request.signal.aborted) return;
+    if (!state?.auth) throw new Error("Shared state unavailable");
+    authSession = state.auth;
     postingBlocked = Boolean(state && state.postingBlocked);
     const incomingThreads = normalizeThreads(state && state.threads);
     const incomingDirectMessages = normalizeDirectMessages(state && state.directMessages);
@@ -2006,7 +2035,8 @@ async function loadSharedState(shouldRender = true) {
       store.saveLinks(links);
       approvedLinksReady = true;
     } else if (state && state.links === null && isTeacher()) {
-      const migrated = await sharedBackend.saveLinks(links);
+      const migrated = await sharedBackend.saveLinks(links, request.signal);
+      if (request.signal.aborted) return;
       if (migrated && Array.isArray(migrated.links)) {
         links = normalizeSharedLinks(migrated.links);
         store.saveLinks(links);
@@ -2048,19 +2078,34 @@ async function loadSharedState(shouldRender = true) {
       } else if (timerOnly && screen.name !== "dashboard") refreshClassTimerBadge();
       else render();
     }
+    sharedSyncFailures = 0;
+    if (resolveInitialSharedState) {
+      resolveInitialSharedState(state);
+      resolveInitialSharedState = null;
+    }
     return state;
-  } catch {} finally { sharedStateLoads--; }
+  } catch {
+    if (!request.signal.aborted || request.signal.reason === "timeout") sharedSyncFailures = Math.min(6, sharedSyncFailures + 1);
+  } finally {
+    window.clearTimeout(deadline);
+    if (activeSharedStateRequest === request) {
+      activeSharedStateRequest = null;
+      scheduleSharedSync();
+    }
+  }
 }
 
-function startSharedSync(refreshImmediately = true) {
-  if (!sharedBackend.enabled || sharedSyncTimer) return;
-  if (refreshImmediately) loadSharedState(true);
-  sharedSyncTimer = window.setInterval(refreshVisibleSharedState, 4000);
+function startSharedSync() {
+  if (!sharedBackend.enabled || sharedSyncStarted) return;
+  sharedSyncStarted = true;
+  scheduleSharedSync();
 }
 
 function setScreen(next) {
   if (next.name === "studentSpotlights" && screen.name !== next.name) hideTeacherSpotlightLikes = true;
+  const previousInterval = sharedSyncInterval();
   screen = next;
+  if (sharedSyncInterval() !== previousInterval) scheduleSharedSync();
   render();
   requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "auto" }));
 }
@@ -11835,7 +11880,7 @@ function attachScreenHandlers() {
           document.getElementById("studentLoginEmail").value,
           document.getElementById("studentLoginPassword").value
         );
-        authSession = result.session;
+        changeAuthSession(result.session);
         authMessage = "";
         await loadSharedState(false);
         setScreen({ name: "home" });
@@ -11866,7 +11911,7 @@ function attachScreenHandlers() {
           grade: document.getElementById("studentRegisterGrade").value,
           password
         });
-        authSession = result.session;
+        changeAuthSession(result.session);
         authMessage = "";
         await loadSharedState(false);
         setScreen({ name: "home" });
@@ -11885,7 +11930,7 @@ function attachScreenHandlers() {
       const error = document.getElementById("pinError");
       try {
         const result = await sharedBackend.teacherLogin(input.value);
-        authSession = result.session;
+        changeAuthSession(result.session);
         await loadSharedState(false);
         await loadApprovedStudents();
         openTeacherDashboard();
@@ -13369,7 +13414,7 @@ app.addEventListener("click", async event => {
     try {
       await sharedBackend.logout();
     } catch {}
-    authSession = { authenticated: false, role: "guest", name: "", email: "", grade: "", avatarUrl: "" };
+    changeAuthSession({ authenticated: false, role: "guest", name: "", email: "", grade: "", avatarUrl: "" });
     accountPasswordMessage = "";
     classThreads = [];
     directMessages = [];
@@ -13937,7 +13982,7 @@ window.addEventListener('launchpad-scene-styles-ready', () => {
 });
 
 async function initializeApp() {
-  let initialSharedState = null;
+  const initialAuthVersion = authChangeVersion;
   render();
   if (sharedBackend.enabled) {
     try {
@@ -13946,16 +13991,19 @@ async function initializeApp() {
         sharedBackend.loadSession()
       ]);
       authConfig = { ...authConfig, ...(configResult || {}) };
-      authSession = sessionResult && sessionResult.session ? sessionResult.session : authSession;
-      initialSharedState = await loadSharedState(false);
+      if (initialAuthVersion === authChangeVersion) {
+        authSession = sessionResult?.session || authSession;
+        await loadSharedState(false);
+      }
+      startSharedSync();
       if (isSignedIn()) await loadClassroomPassData(false);
       if (isTeacher()) await loadApprovedStudents();
     } catch {}
   }
-  resolveInitialSharedState(initialSharedState);
+  if (!sharedBackend.enabled) resolveInitialSharedState(null);
   homeSceneSessionReady = true;
   render();
-  startSharedSync(!initialSharedState);
+  startSharedSync();
 }
 
 initializeApp();
