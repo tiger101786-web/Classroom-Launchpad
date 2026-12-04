@@ -549,7 +549,7 @@ async function run() {
     assert.match(await page.locator(".colt-radio-note").innerText(), /Not Miku-only/);
 
     await page.locator('[data-station="walts-radio"]').click();
-    assert.equal(await audio.getAttribute("src"), "https://streaming.live365.com/a10182");
+    assert.equal(await audio.getAttribute("src"), "https://e20.yesstreaming.net/51243212");
     assert.match(await page.locator(".colt-radio-note").innerText(), /Disney movie music/);
 
     await page.locator('[data-station="exclusively-michael-jackson"]').click();

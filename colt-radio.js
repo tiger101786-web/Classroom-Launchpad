@@ -446,9 +446,9 @@
       id: "walts-radio",
       label: "Disney • Walt's Radio",
       type: "stream",
-      source: "https://streaming.live365.com/a10182",
+      source: "https://e20.yesstreaming.net/51243212",
       provider: "Walt's Radio",
-      note: "Disney movie music, Disney Channel songs, Disney artists, and Radio Disney-era favorites streamed by Walt's Radio through Live365. May include station messages or commercials."
+      note: "Disney movie music, Disney Channel songs, Disney artists, and Radio Disney-era favorites streamed by Walt's Radio. May include station messages or commercials."
     },
     {
       id: "wcpe-classical",
