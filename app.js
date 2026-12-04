@@ -2801,8 +2801,8 @@ function renderStudentSpotlightCard(item) {
         ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ""}
         <div class="spotlight-card-actions">
           ${renderSpotlightLike(item)}
-          ${item.hasVideo ? `<a class="outline-btn spotlight-video" href="/api/student-spotlights/${encodeURIComponent(item.id)}/video" target="_blank" rel="noopener" aria-label="Watch video for ${escapeHtml(item.title)}"><span aria-hidden="true">▶</span> Video</a>` : ""}
-          ${openUrl ? `<button class="primary-btn student-spotlight-view-project" type="button" data-action="open" data-url="${escapeHtml(openUrl)}">${item.hasVideo ? "Project" : "View Project"} <span aria-hidden="true">&#8594;</span></button>` : ""}
+          ${item.hasVideo ? `<a class="outline-btn spotlight-video" href="/api/student-spotlights/${encodeURIComponent(item.id)}/video" target="_blank" rel="noopener" aria-label="Watch video for ${escapeHtml(item.title)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none"><rect x="1.5" y="3.5" width="17" height="13" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="m8 6.5 5.5 3.5L8 13.5z" fill="currentColor"/></svg> Vid</a>` : ""}
+          ${openUrl ? `<button class="primary-btn student-spotlight-view-project" type="button" data-action="open" data-url="${escapeHtml(openUrl)}">View Project <span aria-hidden="true">&#8594;</span></button>` : ""}
         </div>
       </div>
     </article>

@@ -12485,29 +12485,49 @@ body:not([data-theme="night"]) .launchpad-colt-setting-status { color:#000; }
 .student-spotlight-page.is-gallery .student-spotlight-card .student-spotlight-byline { margin-bottom: 8px; color: #ff3f73; }
 .student-spotlight-page.is-gallery .student-spotlight-card-copy > p:not(.student-spotlight-byline) { margin: 0 0 12px; color: #cfbec4; line-height: 1.35; }
 .spotlight-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.student-spotlight-card-copy { container-type: inline-size; }
 .spotlight-card-actions:has(.spotlight-video) {
   align-self: stretch;
   flex-wrap: nowrap;
   gap: 6px;
   white-space: nowrap;
 }
-.spotlight-card-actions .spotlight-video,
-.student-spotlight-page.is-gallery .spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project {
+.spotlight-card-actions .spotlight-video {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
   gap: 5px;
-  min-width: 0;
   min-height: 44px;
-  margin: 0;
-  padding: 6px;
-  font-size: .875rem;
+  padding: 6px 10px;
+  border: 1px solid #946274;
+  color: #fff1f6;
+  background: linear-gradient(#492936, #322029);
+  font-size: 1rem;
   text-decoration: none;
 }
+.spotlight-card-actions .spotlight-video:is(:hover, :focus-visible) { border-color: #ff91b1; }
 .spotlight-card-actions:has(.spotlight-video) .spotlight-like { padding-inline: 8px; gap: 4px; }
-.spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project span { display: none; }
-.spotlight-card-actions .spotlight-video span { font-size: .75em; }
+.student-spotlight-page.is-gallery .spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  padding-inline: 6px;
+  font-size: 1rem;
+}
+@container (max-width: 220px) {
+  .spotlight-card-actions:has(.spotlight-video) { margin-inline: -13px; }
+}
+@container (max-width: 260px) {
+  .spotlight-card-actions:has(.spotlight-video) { gap: 4px; }
+  .spotlight-card-actions .spotlight-video { padding-inline: 5px; }
+  .spotlight-card-actions .spotlight-video svg { display: none; }
+  .spotlight-card-actions:has(.spotlight-video) .spotlight-like { padding-inline: 4px; }
+  .student-spotlight-page.is-gallery .spotlight-card-actions:has(.spotlight-video) .student-spotlight-view-project {
+    padding-inline: 3px;
+    gap: 3px;
+    font-size: .9375rem;
+  }
+}
 .spotlight-like {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 44px; padding: 6px 12px; border: 1px solid #866571; border-radius: 999px;
