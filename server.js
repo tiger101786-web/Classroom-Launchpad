@@ -605,6 +605,7 @@ function normalizeStudentSpotlight(entry) {
     projectUrl: cleanText(entry && entry.projectUrl, 1000),
     status: entry && entry.status === "hidden" ? "hidden" : "published",
     expiresAt,
+    videoStoredName: /^[a-f0-9-]{36}\.mp4$/.test(entry?.videoStoredName || "") ? entry.videoStoredName : "",
     mediaOriginalName: entry && entry.mediaOriginalName ? safeDownloadName(entry.mediaOriginalName) : "",
     mediaStoredName: path.basename(String(entry && entry.mediaStoredName || "")),
     mediaExtension: allowedStudentSpotlightTypes.has(extension) ? extension : "",
@@ -684,6 +685,7 @@ function publicStudentSpotlight(item, teacher = false, session = null) {
     projectUrl: item.projectUrl,
     status: item.status,
     expiresAt: item.expiresAt,
+    hasVideo: Boolean(item.videoStoredName),
     hasMedia: Boolean(item.mediaStoredName),
     mediaKind: item.mediaExtension === ".pdf"
       ? "pdf"
@@ -2918,6 +2920,7 @@ function spotlightFromTeacherInput(db, body, existing = {}) {
   const next = normalizeStudentSpotlight({
     ...existing,
     ...body,
+    videoStoredName: existing.videoStoredName || "",
     id: existing.id || body.id || crypto.randomUUID(),
     studentEmail: student ? student.email : "",
     studentName: student ? (student.name || student.email.split("@")[0]) : manualStudentName,
@@ -2955,6 +2958,82 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/student-spotlights") {
     sendJson(res, 200, studentSpotlightPayload(readDb(), session));
     return true;
+  }
+
+  const videoMatch = pathname.match(/^\/api\/student-spotlights\/([^/]+)\/video$/);
+  if (videoMatch) {
+    const id = decodeURIComponent(videoMatch[1]);
+    const item = readStudentSpotlightForMedia(id);
+    if (!canViewStudentSpotlight(item, session)) {
+      sendJson(res, 404, { error: "Spotlight unavailable." });
+      return true;
+    }
+    if (req.method === "GET" || req.method === "HEAD") {
+      const file = item.videoStoredName && path.join(studentSpotlightDir, item.videoStoredName);
+      const stat = file && await fs.promises.stat(file).catch(() => null);
+      if (!stat) {
+        sendJson(res, 404, { error: "Video unavailable." });
+        return true;
+      }
+      const range = req.headers.range && parseByteRange(req.headers.range, stat.size);
+      if (req.headers.range && !range) {
+        res.writeHead(416, { "Content-Range": "bytes */" + stat.size });
+        res.end();
+        return true;
+      }
+      const headers = { "Content-Type": "video/mp4", "Cache-Control": "private, no-store", "Accept-Ranges": "bytes",
+        "X-Content-Type-Options": "nosniff", "Content-Length": range ? range.end - range.start + 1 : stat.size };
+      if (range) headers["Content-Range"] = "bytes " + range.start + "-" + range.end + "/" + stat.size;
+      res.writeHead(range ? 206 : 200, headers);
+      if (req.method === "HEAD") res.end();
+      else {
+        const stream = fs.createReadStream(file, range || {});
+        res.on("close", () => stream.destroy());
+        stream.on("error", () => res.destroy()).pipe(res);
+      }
+      return true;
+    }
+    if (req.method === "POST" || req.method === "DELETE") {
+      if (!requireSameOrigin(req, res)) return true;
+      if (session.role !== "teacher") {
+        sendJson(res, 403, { error: "Only teachers can change Spotlight videos." });
+        return true;
+      }
+      let newName = "";
+      let handle;
+      try {
+        if (req.method === "POST") {
+          const limit = maxStudentSpotlightBytes;
+          if (Number(req.headers["content-length"]) > limit) throw new Error("Videos must be 150 MB or smaller.");
+          newName = crypto.randomUUID() + ".mp4";
+          handle = await fs.promises.open(path.join(studentSpotlightDir, newName), "wx+");
+          let size = 0;
+          for await (const chunk of req) {
+            size += chunk.length;
+            if (size > limit) throw new Error("Videos must be 150 MB or smaller.");
+            await handle.writeFile(chunk);
+          }
+          const header = Buffer.alloc(12);
+          await handle.read(header, 0, 12, 0);
+          if (size < 12 || header.toString("ascii", 4, 8) !== "ftyp") throw new Error("Choose an MP4 video.");
+          await handle.close();
+          handle = null;
+        }
+        const db = readDb();
+        const current = findStudentSpotlight(db, id);
+        if (!current || current.videoStoredName !== item.videoStoredName) throw new Error("The video changed. Refresh and try again.");
+        db.studentSpotlights = db.studentSpotlights.map(entry => entry.id === id ? { ...entry, videoStoredName: newName, updatedAt: new Date().toISOString() } : entry);
+        writeDb(db);
+        newName = "";
+        if (current.videoStoredName) await fs.promises.unlink(path.join(studentSpotlightDir, current.videoStoredName)).catch(() => {});
+        sendJson(res, 200, { ok: true, ...studentSpotlightPayload(db, session) });
+      } catch (error) {
+        if (handle) await handle.close().catch(() => {});
+        if (newName) await fs.promises.unlink(path.join(studentSpotlightDir, newName)).catch(() => {});
+        sendJson(res, 400, { error: error.message });
+      }
+      return true;
+    }
   }
 
   const likeMatch = pathname.match(/^\/api\/student-spotlights\/([^/]+)\/like$/);
@@ -3191,6 +3270,7 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
     removeStudentSpotlightFiles(existing);
     db.studentSpotlights = normalizeStudentSpotlights(db.studentSpotlights).filter(item => item.id !== id);
     writeDb(db);
+    if (existing.videoStoredName) await fs.promises.unlink(path.join(studentSpotlightDir, existing.videoStoredName)).catch(() => {});
     sendJson(res, 200, { ok: true, ...studentSpotlightPayload(db, session) });
     return true;
   }

@@ -601,8 +601,8 @@ const sharedBackend = {
   updateStudentSpotlight(id, spotlight) {
     return this.request(`/api/student-spotlights/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(spotlight) });
   },
-  async uploadStudentSpotlightFile(id, file) {
-    const response = await fetch(`/api/student-spotlights/${encodeURIComponent(id)}/file`, {
+  async uploadStudentSpotlightFile(id, file, kind = "file") {
+    const response = await fetch(`/api/student-spotlights/${encodeURIComponent(id)}/${kind}`, {
       method: "POST",
       headers: { "Content-Type": file.type || "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
       body: file
@@ -1373,6 +1373,7 @@ function normalizeStudentSpotlights(items) {
     likeCount: Math.max(0, Number(item && item.likeCount) || 0),
     likedByMe: Boolean(item && item.likedByMe),
     hasMedia: Boolean(item && item.hasMedia),
+    hasVideo: Boolean(item && item.hasVideo),
     hasThumbnail: Boolean(item && item.hasThumbnail),
     mediaKind: String(item && item.mediaKind || ""),
     mediaOriginalName: String(item && item.mediaOriginalName || ""),
@@ -2800,6 +2801,7 @@ function renderStudentSpotlightCard(item) {
         ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ""}
         <div class="spotlight-card-actions">
           ${renderSpotlightLike(item)}
+          ${item.hasVideo ? `<a class="outline-btn" href="/api/student-spotlights/${encodeURIComponent(item.id)}/video" target="_blank" rel="noopener">Watch Video</a>` : ""}
           ${openUrl ? `<button class="primary-btn student-spotlight-view-project" type="button" data-action="open" data-url="${escapeHtml(openUrl)}">View Project <span aria-hidden="true">&#8594;</span></button>` : ""}
         </div>
       </div>
@@ -11077,6 +11079,12 @@ function renderDashboardStudentSpotlights() {
               <input id="spotlightFile" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.ppt,.pptx,image/jpeg,image/png,image/webp,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation">
               <small>${editing && editing.hasMedia ? `Current file: ${escapeHtml(editing.mediaOriginalName || "uploaded work")}. ` : ""}For a restricted Google Slides link, upload a PNG or JPG of slide 1 here for a guaranteed thumbnail. Maximum file size: 150 MB.</small>
             </div>
+            ${editing ? `<div class="field">
+              <label for="spotlightVideo">${editing.hasVideo ? "Replace video" : "Attach video"} (optional)</label>
+              <input id="spotlightVideo" name="video" type="file" accept=".mp4,video/mp4">
+              <small>MP4, up to 150 MB.</small>
+              ${editing.hasVideo ? '<label><input type="checkbox" name="removeVideo"> Remove current video</label>' : ""}
+            </div>` : ""}
             <div class="field">
               <label for="spotlightUrl">Approved project link (optional)</label>
               <input id="spotlightUrl" name="projectUrl" type="url" value="${escapeHtml(editing && editing.projectUrl || "")}" placeholder="https://…">
@@ -12626,11 +12634,18 @@ function attachStudentSpotlightForm() {
     const status = document.getElementById("studentSpotlightFormStatus");
     const file = form.elements.file.files && form.elements.file.files[0];
     const editing = form.dataset.id;
+    const video = form.elements.video?.files[0];
+    const removeVideo = form.elements.removeVideo?.checked;
     const projectUrl = form.elements.projectUrl.value.trim();
     const existing = editing ? studentSpotlights.find(item => item.id === editing) : null;
     status.classList.remove("error");
     if (file && file.size > 150 * 1024 * 1024) {
       status.textContent = "That file is larger than the 150 MB Spotlight limit.";
+      status.classList.add("error");
+      return;
+    }
+    if (video && (video.size > 150 * 1024 * 1024 || removeVideo)) {
+      status.textContent = removeVideo ? "Choose either replace or remove video." : "Videos must be 150 MB or smaller.";
       status.classList.add("error");
       return;
     }
@@ -12677,6 +12692,8 @@ function attachStudentSpotlightForm() {
       const id = editing || (recoverableDraft && recoverableDraft.id) || (result.spotlight && result.spotlight.id);
       createdId = editing ? "" : id;
       if (file && id) result = await sharedBackend.uploadStudentSpotlightFile(id, file);
+      if (video) result = await sharedBackend.uploadStudentSpotlightFile(id, video, "video");
+      else if (removeVideo) result = await sharedBackend.request(`/api/student-spotlights/${encodeURIComponent(id)}/video`, { method: "DELETE" });
       if (!editing && file && desiredStatus === "published") {
         result = await sharedBackend.updateStudentSpotlight(id, { status: "published" });
       }
