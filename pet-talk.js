@@ -19,6 +19,7 @@ window.createPetTalk = function(read) {
   const portraits = {
     evergreen:'assets/pet-studio/evergreen-classic.png',
     nyan:'assets/pet-studio/nyan-classic.png',
+    shepherd:'shepherd-pet/neutral.webp',
     blackcat:'black-cat-pet/black-cat.png',
     colt:'assets/pet-studio/colt-original.png',
     squishy:'assets/pet-studio/squishy-gold.png',

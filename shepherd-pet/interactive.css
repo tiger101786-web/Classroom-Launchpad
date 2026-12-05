@@ -1,0 +1,17 @@
+.shepherd-companion{position:fixed;width:165px;max-width:calc(100vw - 16px);z-index:90;user-select:none;--shepherd-ratio:540/635}
+.shepherd-companion[hidden]{display:none!important}.shepherd-companion[data-size=small]{width:135px}.shepherd-companion[data-size=large]{width:195px}.shepherd-companion[data-size=extra-large]{width:225px}
+.shepherd-companion .pet-button{display:block;width:100%;height:auto;aspect-ratio:var(--shepherd-ratio);padding:0;margin:0;background:none;border:0;box-shadow:none;cursor:grab;touch-action:none}
+.shepherd-companion .pet-button>svg{display:block;width:100%;height:auto;overflow:visible}.shepherd-companion .shepherd-fallback{display:block}.shepherd-companion[data-ready=true] .shepherd-fallback{display:none}
+.shepherd-companion .pet-button:focus-visible{outline:2px solid #e8c27d;outline-offset:4px;border-radius:12px}.shepherd-companion .shepherd-speech[hidden],.pet-studio .shepherd-speech{display:none!important}
+
+@media(max-width:1119px){.shepherd-companion[data-size]{width:74px}}
+.pet-studio #pet-stage .shepherd-companion{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;height:100%!important;max-height:100%;aspect-ratio:var(--shepherd-ratio);max-width:100%!important;margin:0!important;z-index:1!important}
+.pet-studio #pet-stage .shepherd-companion .pet-button{width:100%!important;height:100%!important;aspect-ratio:var(--shepherd-ratio)!important;pointer-events:none}
+.pet-studio #pet-stage .shepherd-companion .pet-button>svg{width:100%;height:100%;object-fit:contain}
+.shepherd-bed-colors button::before{content:"";display:inline-block;width:.85em;height:.85em;margin-right:.45em;vertical-align:-.08em;border:1px solid #fff9;border-radius:50%;background:var(--cushion)}
+.shepherd-bed-colors [data-choice=teal]{--cushion:#245854}
+.shepherd-bed-colors [data-choice=burgundy]{--cushion:#853349}
+.shepherd-bed-colors [data-choice=navy]{--cushion:#344c7c}
+.shepherd-bed-colors [data-choice=forest]{--cushion:#37683d}
+.shepherd-bed-colors [data-choice=plum]{--cushion:#74457e}
+.shepherd-bed-colors [data-choice=slate]{--cushion:#66727c}

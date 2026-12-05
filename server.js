@@ -1,3 +1,4 @@
+const shepherdBeds = require('./shepherd-pet/beds.js');
 const evergreenSettings = require('./evergreen-pet/settings');
 const blackcatBeds = require('./black-cat-pet/beds.js');
 const blackcatSkins = require('./black-cat-pet/skins.js');
@@ -816,15 +817,17 @@ function normalizeNyanPreference(value){
   return {skin:'Classic',name,headwear:s.headwear==='headphones'?'headphones':'none',motion:s.motion!==false,
     asleep:s.asleep===true,nameplate:s.nameplate!==false,size:['small','medium','large','extra-large'].includes(s.size)?s.size:'medium'};
 }
+function normalizeShepherdPreference(value){const s=value&&typeof value==='object'?value:{};return {skin:'Classic',bedColor:Object.hasOwn(shepherdBeds,s.bedColor)?s.bedColor:'teal',name:Array.from((typeof s.name==='string'?s.name:'Ranger').replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,16).join('')||'Ranger',nameplate:s.nameplate!==false,platform:s.platform!==false,motion:s.motion!==false,size:['small','medium','large','extra-large'].includes(s.size)?s.size:'medium',asleep:s.asleep===true};}
 function normalizeBlackCatPreference(value){const s=value&&typeof value==='object'?value:{};return {skin:Object.hasOwn(blackcatSkins,s.skin)?s.skin:'Black',bedColor:Object.hasOwn(blackcatBeds,s.bedColor)?s.bedColor:'burgundy',name:Array.from((typeof s.name==='string'?s.name:'Midnight').replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,16).join('')||'Midnight',nameplate:s.nameplate!==false,platform:s.platform!==false,motion:s.motion!==false,size:['small','medium','large','extra-large'].includes(s.size)?s.size:'medium',asleep:s.asleep===true,headwear:['none','headphones'].includes(s.headwear)?s.headwear:'none'};}
 function normalizeNuggetPreference(value){const s=value&&typeof value==='object'?value:{};return {skin:Object.hasOwn(nuggetSkins,s.skin)?s.skin:'Golden',name:Array.from((typeof s.name==='string'?s.name:'Nugget').replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,16).join('')||'Nugget',nameplate:s.nameplate!==false,platform:s.platform!==false,motion:s.motion!==false,size:['small','medium','large','extra-large'].includes(s.size)?s.size:'medium',asleep:s.asleep===true,headwear:['none','headphones'].includes(s.headwear)?s.headwear:'none',basketAccessory:['none','french-fries','waffle-fries','tater-tots','fried-pickles','mcdonalds','chick-fil-a','burger-king','raising-canes'].includes(s.basketAccessory)?s.basketAccessory:'none'};}
 function normalizeCompanionPreference(value) {
   const source = value && typeof value === "object" ? value : {};
   return {
     petHidden: source.petHidden === true,
-    pet: ['evergreen','nyan','blackcat','dumpling','gummy','eagle','labubu','roblox','highland','saber','nugget'].includes(source.pet) ? source.pet : 'colt',
+    pet: ['evergreen','nyan','shepherd','blackcat','dumpling','gummy','eagle','labubu','roblox','highland','saber','nugget'].includes(source.pet) ? source.pet : 'colt',
     ...(source.evergreen ? {evergreen:normalizeEvergreenPreference(source.evergreen)} : {}),
     ...(source.nyan ? {nyan:normalizeNyanPreference(source.nyan)} : {}),
+    ...(source.shepherd ? {shepherd:normalizeShepherdPreference(source.shepherd)} : {}),
     ...(source.blackcat ? {blackcat:normalizeBlackCatPreference(source.blackcat)} : {}),
     ...(source.nugget ? {nugget:normalizeNuggetPreference(source.nugget)} : {}),
     ...(source.saber ? {saber:normalizeSaberPreference(source.saber)} : {}),
@@ -868,7 +871,8 @@ function petChatIdentity(kind, appearance) {
       .filter(key => normalized[key] && !['none','skin'].includes(normalized[key]))
       .map(key => [key, kind==='evergreen' && evergreenSettings.accessories[key] ? evergreenSettings.accessories[key][normalized[key]] : normalized[key].replace(/-/g,' ')])
   );
-  if (source.headwear === "headphones") accessories.headwear = "headphones";
+  if(kind==="shepherd" && normalized.platform)accessories.bed=shepherdBeds[normalized.bedColor];
+  if (kind!=="shepherd" && source.headwear === "headphones") accessories.headwear = "headphones";
   return {name, accessories};
 }
 
@@ -4413,10 +4417,11 @@ async function handleApi(req, res, pathname) {
           || Object.entries(evergreenSettings.accessories).some(([k,opts])=>(k!=='garland'||p[k]!==undefined) && !Object.hasOwn(opts,p[k])))throw new Error('Choose valid Evergreen settings.');
       }
       if(input?.nyan!==undefined){const p=input.nyan;if(!p||typeof p!=='object'||Array.isArray(p)||p.skin!=='Classic'||(p.headwear!==undefined&&!['none','headphones'].includes(p.headwear))||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid Nyan Cat settings.');}
+      if(input?.shepherd!==undefined){const p=input.shepherd;if(!p||typeof p!=='object'||Array.isArray(p)||p.skin!=='Classic'||(p.bedColor!==undefined&&!Object.hasOwn(shepherdBeds,p.bedColor))||(p.headwear!==undefined&&p.headwear!=='none')||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate','platform'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid German Shepherd settings.');}
       if(input?.blackcat!==undefined){const p=input.blackcat;if(!p||typeof p!=='object'||Array.isArray(p)||!Object.hasOwn(blackcatSkins,p.skin)||(p.bedColor!==undefined&&!Object.hasOwn(blackcatBeds,p.bedColor))||(p.headwear!==undefined&&!['none','headphones'].includes(p.headwear))||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate','platform'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid Cat settings.');}
       if(input?.saber!==undefined){const p=input.saber;if(!p||typeof p!=='object'||Array.isArray(p)||!Object.hasOwn(saberSkins,p.skin)||(p.headwear!==undefined&&!['none','headphones'].includes(p.headwear))||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate','platform'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid Saber-tooth Tiger settings.');}
       if(input?.nugget!==undefined){const p=input.nugget;if(!p||typeof p!=='object'||Array.isArray(p)||!Object.hasOwn(nuggetSkins,p.skin)||(p.basketAccessory!==undefined&&!['none','french-fries','waffle-fries','tater-tots','fried-pickles','mcdonalds','chick-fil-a','burger-king','raising-canes'].includes(p.basketAccessory))||(p.headwear!==undefined&&!['none','headphones'].includes(p.headwear))||typeof p.name!=='string'||Array.from(p.name).length>16||/[\u0000-\u001f\u007f]/.test(p.name)||!['small','medium','large','extra-large'].includes(p.size)||['motion','asleep','nameplate','platform'].some(k=>typeof p[k]!=='boolean'))throw new Error('Choose valid Chicken Nugget settings.');}
-      if (input && ((input.petHidden !== undefined && typeof input.petHidden !== 'boolean') || !['evergreen', 'nyan', 'blackcat', 'colt', 'dumpling', 'gummy', 'eagle', 'labubu', 'roblox', 'highland', 'saber', 'nugget'].includes(input.pet)
+      if (input && ((input.petHidden !== undefined && typeof input.petHidden !== 'boolean') || !['evergreen', 'nyan', 'shepherd', 'blackcat', 'colt', 'dumpling', 'gummy', 'eagle', 'labubu', 'roblox', 'highland', 'saber', 'nugget'].includes(input.pet)
         || !['Galaxy', 'Gold', 'Rose', 'Blue', 'Lavender', 'Matcha', 'Silver', 'Rainbow', 'USA', 'Metallic Gold', 'Metallic Blue', 'Metallic Green', 'Metallic Pink', 'Metallic Purple', 'Metallic Red'].includes(input.color)
         || !['none', 'bow', 'headphones', 'hat', 'cap', 'crown', 'sleepcap'].includes(input.accessory)
         || (input.eyewear !== undefined && !['none', 'round', 'sunglasses', 'tea-glasses'].includes(input.eyewear))
@@ -4427,7 +4432,7 @@ async function handleApi(req, res, pathname) {
       const preferences = normalizeCompanionPreferences(db.companionPreferences);
       const key = coltCustomizationAccountKey(allowed);
       if (input) {
-        preferences[key] = normalizeCompanionPreference({...input,petHidden:input.petHidden??preferences[key]?.petHidden,evergreen:input.evergreen??preferences[key]?.evergreen,nyan:input.nyan??preferences[key]?.nyan,blackcat:input.blackcat??preferences[key]?.blackcat,nugget:input.nugget??preferences[key]?.nugget,saber:input.saber??preferences[key]?.saber,highland:input.highland??preferences[key]?.highland,roblox:input.roblox??preferences[key]?.roblox,eagle:input.eagle??preferences[key]?.eagle,gummy:input.gummy??preferences[key]?.gummy,squishyName:input.squishyName??preferences[key]?.squishyName,squishyNameplate:input.squishyNameplate??preferences[key]?.squishyNameplate,robo:input.robo?{...preferences[key]?.robo,...input.robo,skin:input.robo.skin??preferences[key]?.robo?.skin}:preferences[key]?.robo});
+        preferences[key] = normalizeCompanionPreference({...input,petHidden:input.petHidden??preferences[key]?.petHidden,evergreen:input.evergreen??preferences[key]?.evergreen,nyan:input.nyan??preferences[key]?.nyan,shepherd:input.shepherd??preferences[key]?.shepherd,blackcat:input.blackcat??preferences[key]?.blackcat,nugget:input.nugget??preferences[key]?.nugget,saber:input.saber??preferences[key]?.saber,highland:input.highland??preferences[key]?.highland,roblox:input.roblox??preferences[key]?.roblox,eagle:input.eagle??preferences[key]?.eagle,gummy:input.gummy??preferences[key]?.gummy,squishyName:input.squishyName??preferences[key]?.squishyName,squishyNameplate:input.squishyNameplate??preferences[key]?.squishyNameplate,robo:input.robo?{...preferences[key]?.robo,...input.robo,skin:input.robo.skin??preferences[key]?.robo?.skin}:preferences[key]?.robo});
         db.companionPreferences = preferences;
         writeDb(db);
       }

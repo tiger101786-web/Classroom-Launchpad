@@ -1,0 +1,12 @@
+/* Match Robo-Colt's four staggered notes and three ascending sleep symbols. */
+.shepherd-notes,.shepherd-zs{display:none}
+.pet-button[data-state=dance] .shepherd-notes,.pet-button[data-state=sleep] .shepherd-zs{display:inline}
+.shepherd-notes text{animation:shepherd-note-float 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.shepherd-zs text{animation:shepherd-z-float 3s ease-out infinite;fill:#642046;stroke:#fff;stroke-width:2px;paint-order:stroke fill;stroke-linejoin:round}
+.shepherd-zs text:nth-child(2){animation-delay:-1s}
+.shepherd-zs text:nth-child(3){animation-delay:-2s}
+body[data-theme=night] .shepherd-zs text{fill:#e6d9ff;stroke:#24152f}
+@keyframes shepherd-note-float{0%{opacity:0;transform:translateY(25px) rotate(-12deg) scale(.8)}20%{opacity:1}75%{opacity:.9}100%{opacity:0;transform:translateY(-110px) rotate(14deg) scale(1.08)}}
+@keyframes shepherd-z-float{0%{opacity:0;transform:translateY(12px)}20%,65%{opacity:1}100%{opacity:0;transform:translateY(-28px)}}
+.pet-motion-off .shepherd-effects text{animation:none;opacity:1}
+@media(prefers-reduced-motion:reduce){.shepherd-effects text{animation:none;opacity:1}}
