@@ -370,6 +370,7 @@
       if (kind !== 'evergreen' && kind !== 'shepherd' && radioPlaying && !look.asleep && !hosts[kind].querySelector('.waking')) {
         appearance[kind === 'squishy' ? 'accessory' : 'headwear'] = 'headphones';
       }
+      if(kind==='shepherd')appearance.collar=look.collar||'classic';
       if(kind==='shepherd'&&look.platform)appearance.bedColor=look.bedColor;
       return {kind,host:hosts[kind],name:look.name||"Pet",skin:kind==='squishy'?look.color:look.skin,appearance,account};
     });

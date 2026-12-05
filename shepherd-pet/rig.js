@@ -71,6 +71,7 @@ window.createShepherdRig = function(canvas, body, left, right, tail) {
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0,0,0,0);gl.viewport(0,0,canvas.width,canvas.height);
 
+  const collar=canvas.closest('svg').querySelector('#shepherd-collar');
   const face=canvas.closest('svg').querySelector('#shepherd-face');
   const make=(tag,attrs,parent=face)=>{
     const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -116,6 +117,7 @@ window.createShepherdRig = function(canvas, body, left, right, tail) {
         gl.drawArrays(gl.TRIANGLES,0,vertices.length/2);
       }
       canvas.closest('svg').querySelector('#shepherd-still').setAttribute('visibility','hidden');
+      collar?.setAttribute('transform','translate('+v.wobble*512*.017+' '+(-v.breath*.003-v.stretch*.012-Math.abs(v.wobble)*.003)*512+')');
       face.setAttribute('transform','translate('+v.wobble*512*.017+' '+(-v.breath*512*.003-v.stretch*512*.012)+')');
       const hello=v.action==='hello';
       // An alert greeting keeps his gaze on the student; Happy eyes gives a full cheek lift.
