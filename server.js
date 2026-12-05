@@ -592,6 +592,7 @@ function normalizeStudentSpotlight(entry) {
   return {
     id: cleanText(entry && entry.id, 100) || crypto.randomUUID(),
     studentEmail: normalizeEmail(entry && entry.studentEmail),
+    spotlightRosterId: cleanText(entry && entry.spotlightRosterId, 64),
     studentName: cleanText(entry && entry.studentName, 80),
     grade: cleanGrade(entry && entry.grade),
     title,
@@ -623,7 +624,7 @@ function normalizeStudentSpotlight(entry) {
 function normalizeStudentSpotlights(entries) {
   return (Array.isArray(entries) ? entries : [])
     .map(normalizeStudentSpotlight)
-    .filter(item => item.title && item.studentName && ["3", "4", "5", "6", "7"].includes(item.grade))
+    .filter(item => item.title && item.studentName && ["2", "3", "4", "5", "6", "7"].includes(item.grade))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
@@ -698,6 +699,7 @@ function publicStudentSpotlight(item, teacher = false, session = null) {
     ...(teacher ? {
       studentEmail: item.studentEmail,
       studentName: item.studentName,
+      spotlightRosterId: item.spotlightRosterId,
       displayNameStyle: item.displayNameStyle,
       mediaOriginalName: item.mediaOriginalName
     } : {})
@@ -2930,14 +2932,34 @@ function studentSpotlightPayload(db, session) {
     .map(item => publicStudentSpotlight(item, teacher, session)) };
 }
 
+const grade2RosterPath = path.join(dataDir, "spotlight-grade2.json");
+function grade2RosterEntries(rows) {
+  if (!Array.isArray(rows) || rows.length > 1000) throw new Error("Choose a Grade 2 roster file.");
+  const entries = new Map();
+  for (const row of rows) {
+    if (!row || typeof row.name !== "string" || !row.name.trim() || row.name.length > 80 || !["01","02"].includes(row.section)) throw new Error("Each row needs a student name and section 01 or 02.");
+    const name = cleanText(row.name, 80);
+    const id = crypto.createHash("sha256").update(row.section + "/" + name.normalize("NFC").toLowerCase()).digest("hex");
+    entries.set(id, {id, name, section:row.section});
+  }
+  return [...entries.values()];
+}
+function readGrade2Roster() {
+  try { return grade2RosterEntries(JSON.parse(fs.readFileSync(grade2RosterPath, "utf8"))); }
+  catch (error) { if (error.code === "ENOENT") return []; throw error; }
+}
+
 function spotlightFromTeacherInput(db, body, existing = {}) {
   const students = normalizeApprovedStudents(db.approvedStudents);
   const studentEmail = normalizeEmail(body.studentEmail !== undefined ? body.studentEmail : existing.studentEmail);
   const student = students.find(item => item.email === studentEmail);
   const manualStudentName = cleanText(body.studentName !== undefined ? body.studentName : existing.studentName, 80);
   const requestedGrade = cleanGrade(body.grade !== undefined ? body.grade : existing.grade);
+  const rosterId = body.spotlightRosterId ?? (body.studentEmail === undefined ? existing.spotlightRosterId : "");
+  const rosterStudent = !studentEmail && rosterId ? readGrade2Roster().find(row => row.id === rosterId) : null;
+  if (rosterId && !rosterStudent) throw new Error("Choose a student from the Spotlight roster.");
   const manualThirdGradeStudent = !studentEmail && requestedGrade === "3" && Boolean(manualStudentName);
-  if (!student && !manualThirdGradeStudent) throw new Error("Choose an approved student, or enter a Grade 3 student name.");
+  if (!student && !rosterStudent && !manualThirdGradeStudent) throw new Error("Choose an approved student, or enter a Grade 3 student name.");
   const projectInput = body.projectUrl !== undefined ? cleanText(body.projectUrl, 1000) : existing.projectUrl;
   const projectUrl = projectInput ? approvedProjectUrl(db, projectInput) : "";
   if (projectInput && !projectUrl) throw new Error("Use an approved secure project link, or upload an image, PDF, or PowerPoint.");
@@ -2948,8 +2970,9 @@ function spotlightFromTeacherInput(db, body, existing = {}) {
     videoStoredName: existing.videoStoredName || "",
     id: existing.id || body.id || crypto.randomUUID(),
     studentEmail: student ? student.email : "",
-    studentName: student ? (student.name || student.email.split("@")[0]) : manualStudentName,
-    grade: student ? student.grade : "3",
+    spotlightRosterId: rosterStudent?.id || "",
+    studentName: student ? (student.name || student.email.split("@")[0]) : rosterStudent?.name || manualStudentName,
+    grade: student ? student.grade : rosterStudent ? "2" : "3",
     projectUrl,
     createdAt: existing.createdAt || now,
     updatedAt: now
@@ -2983,6 +3006,23 @@ async function handleStudentSpotlightsApi(req, res, pathname) {
   if (req.method === "GET" && pathname === "/api/student-spotlights") {
     sendJson(res, 200, studentSpotlightPayload(readDbSnapshot(), session));
     return true;
+  }
+
+  if (pathname === "/api/student-spotlights/grade2-roster") {
+    if (session.role !== "teacher") { sendJson(res, 403, {error:"Teacher access required."}); return true; }
+    if (req.method === "GET") { sendJson(res, 200, {students:readGrade2Roster()}); return true; }
+    if (req.method === "POST") {
+      if (!requireSameOrigin(req, res)) return true;
+      try {
+        const incoming = grade2RosterEntries((await readBody(req)).students);
+        const students = grade2RosterEntries([...readGrade2Roster(), ...incoming]);
+        fs.writeFileSync(grade2RosterPath + ".tmp", JSON.stringify(students.map(({name,section})=>({name,section}))));
+        fs.renameSync(grade2RosterPath + ".tmp", grade2RosterPath);
+        sendJson(res, 200, {students});
+      } catch (error) { sendJson(res, 400, {error:error.message}); }
+      return true;
+    }
+    sendJson(res, 405, {error:"Method not allowed."}); return true;
   }
 
   const videoMatch = pathname.match(/^\/api\/student-spotlights\/([^/]+)\/video$/);

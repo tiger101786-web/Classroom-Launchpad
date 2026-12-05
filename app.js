@@ -1355,6 +1355,7 @@ function normalizeAssignments(items) {
 
 function normalizeStudentSpotlights(items) {
   return (Array.isArray(items) ? items : []).map(item => ({
+    spotlightRosterId: String(item?.spotlightRosterId || ""),
     id: String(item && item.id || ""),
     studentEmail: String(item && item.studentEmail || "").toLowerCase(),
     studentName: String(item && item.studentName || ""),
@@ -2936,7 +2937,7 @@ function renderStudentSpotlightPage() {
             <input id="studentSpotlightSearch" type="search" autocomplete="off" value="${escapeHtml(spotlightSearchQuery)}" placeholder="Search by student name, project, description, or grade">
           </label>
           <div class="student-spotlight-filters" role="group" aria-label="Filter featured work by grade">
-            ${["all", "3", "4", "5", "6", "7"].map(grade => `<button type="button" class="${spotlightGradeFilter === grade ? "is-active" : ""}" data-action="spotlightGrade" data-grade="${grade}">${grade === "all" ? "All" : `Grade ${grade}`}</button>`).join("")}
+            ${["all", "2", "3", "4", "5", "6", "7"].map(grade => `<button type="button" class="${spotlightGradeFilter === grade ? "is-active" : ""}" data-action="spotlightGrade" data-grade="${grade}">${grade === "all" ? "All" : `Grade ${grade}`}</button>`).join("")}
           </div>
           <div class="spotlight-toolbar-footer">
             ${authSession?.role === "teacher" ? `<button type="button" class="spotlight-privacy" data-action="toggleSpotlightPrivacy" aria-pressed="${hideTeacherSpotlightLikes}">
@@ -11070,11 +11071,13 @@ function renderDashboardStudentSpotlights() {
               <input id="spotlightStudentSearch" type="search" autocomplete="off" placeholder="Search by first name, last name, email, or grade">
               <label class="spotlight-student-results-label" for="spotlightStudent">Student results</label>
               <select id="spotlightStudent" name="studentEmail" required>
+                ${editing?.spotlightRosterId ? `<option value="roster-${escapeHtml(editing.spotlightRosterId)}" selected>${escapeHtml(editing.studentName)} — Grade 2</option>` : ""}
                 <option value="">Choose a student</option>
                 <option value="manual-grade-3" ${editing && !editing.studentEmail && editing.grade === "3" ? "selected" : ""}>Type a Grade 3 student name</option>
                 ${students.map(student => `<option value="${escapeHtml(student.email)}" data-student-search="${escapeHtml(`${student.spotlightDisplayName} ${student.email} grade ${student.grade}`.toLowerCase())}" ${editing && editing.studentEmail === student.email ? "selected" : ""}>${escapeHtml(student.spotlightDisplayName)} — Grade ${escapeHtml(student.grade)}</option>`).join("")}
               </select>
               <small id="spotlightStudentSearchStatus" aria-live="polite">${students.length} students available.</small>
+              <details><summary>Import Grade 2 roster</summary><label>Roster file<input type="file" id="spotlightRosterImport" accept=".json,application/json"></label><small id="spotlightRosterStatus" role="status"></small></details>
             </div>
             <div id="spotlightManualStudentField" class="field spotlight-manual-student" ${editing && !editing.studentEmail && editing.grade === "3" ? "" : "hidden"}>
               <label for="spotlightManualStudentName">Grade 3 student name</label>
@@ -12643,7 +12646,43 @@ function attachStudentSpotlightForm() {
   const manualStudentField = document.getElementById("spotlightManualStudentField");
   const manualStudentName = document.getElementById("spotlightManualStudentName");
   if (studentSearch && studentSelect) {
-    const studentOptions = [...studentSelect.options].filter(option => option.value && option.value !== "manual-grade-3");
+    const studentOptions = () => [...studentSelect.options].filter(option => option.value && option.value !== "manual-grade-3");
+    const rosterUrl = "/api/student-spotlights/grade2-roster";
+    const importFile = form.querySelector("#spotlightRosterImport");
+    const rosterStatus = form.querySelector("#spotlightRosterStatus");
+    function showRoster(rows) {
+      const selected = studentSelect.value;
+      studentSelect.querySelectorAll("[data-section-group],option[value^='roster-']").forEach(el => el.remove());
+      for (const section of ["01", "02"]) {
+        const group = document.createElement("optgroup");
+        group.label = "2-Computer " + section + " A";
+        group.dataset.sectionGroup = section;
+        for (const row of rows.filter(row=>row.section===section)) {
+          const option = new Option(row.name + " — Grade 2", "roster-" + row.id);
+          option.dataset.studentSearch = (row.name + " grade 2 " + group.label).toLowerCase();
+          group.append(option);
+        }
+        if (group.children.length) studentSelect.append(group);
+      }
+      studentSelect.value = selected;
+      studentSearch.dispatchEvent(new Event("input"));
+    }
+    let rosterRevision = 0;
+    sharedBackend.request(rosterUrl).then(result=>{
+      if (!rosterRevision && form.isConnected) showRoster(result.students);
+    }).catch(()=>{rosterStatus.textContent="The Grade 2 roster could not be loaded.";});
+    importFile.onchange = async()=>{
+      const file=importFile.files[0];
+      if (!file) return;
+      try {
+        const students=JSON.parse(await file.text());
+        const result=await sharedBackend.request(rosterUrl,{method:"POST",body:JSON.stringify({students})});
+        rosterRevision++;
+        showRoster(result.students);
+        rosterStatus.textContent=result.students.length+" Grade 2 names available.";
+      } catch(error) {rosterStatus.textContent=error.message;}
+      importFile.value="";
+    };
     const syncManualStudentField = () => {
       const manual = studentSelect.value === "manual-grade-3";
       if (manualStudentField) manualStudentField.hidden = !manual;
@@ -12655,7 +12694,7 @@ function attachStudentSpotlightForm() {
       const query = studentSearch.value.trim().toLowerCase();
       let firstMatch = null;
       let matchCount = 0;
-      studentOptions.forEach(option => {
+      studentOptions().forEach(option => {
         const matches = !query || String(option.dataset.studentSearch || option.textContent).includes(query);
         option.hidden = !matches;
         if (matches) {
@@ -12670,7 +12709,7 @@ function attachStudentSpotlightForm() {
       if (studentSearchStatus) {
         studentSearchStatus.textContent = query
           ? `${matchCount} matching student${matchCount === 1 ? "" : "s"}.`
-          : `${studentOptions.length} students available.`;
+          : `${studentOptions().length} students available.`;
       }
     });
   }
@@ -12702,7 +12741,8 @@ function attachStudentSpotlightForm() {
     const expiresValue = form.elements.expiresAt.value;
     const manualThirdGradeStudent = form.elements.studentEmail.value === "manual-grade-3";
     const payload = {
-      studentEmail: manualThirdGradeStudent ? "" : form.elements.studentEmail.value,
+      spotlightRosterId: form.elements.studentEmail.value.startsWith("roster-") ? form.elements.studentEmail.value.slice(7) : "",
+      studentEmail: manualThirdGradeStudent || form.elements.studentEmail.value.startsWith("roster-") ? "" : form.elements.studentEmail.value,
       studentName: manualThirdGradeStudent ? form.elements.manualStudentName.value.trim() : "",
       grade: manualThirdGradeStudent ? "3" : "",
       title: form.elements.title.value.trim(),
@@ -12720,6 +12760,7 @@ function attachStudentSpotlightForm() {
       ? studentSpotlights.find(item => item.status === "hidden"
         && !item.hasMedia
         && String(item.studentEmail || "").toLowerCase() === payload.studentEmail.toLowerCase()
+        && (payload.studentEmail || (payload.spotlightRosterId ? item.spotlightRosterId === payload.spotlightRosterId : !item.spotlightRosterId && item.studentName === payload.studentName))
         && String(item.title || "").trim().toLowerCase() === payload.title.toLowerCase())
       : null;
     let createdId = "";
@@ -13645,7 +13686,7 @@ app.addEventListener("click", async event => {
     return;
   }
   if (action === "spotlightGrade") {
-    spotlightGradeFilter = ["all", "3", "4", "5", "6", "7"].includes(target.dataset.grade) ? target.dataset.grade : "all";
+    spotlightGradeFilter = ["all", "2", "3", "4", "5", "6", "7"].includes(target.dataset.grade) ? target.dataset.grade : "all";
     render();
   }
   if (action === "newStudentSpotlight") {
