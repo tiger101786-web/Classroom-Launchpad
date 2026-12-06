@@ -126,3 +126,5 @@
 .pet-talk[data-pet=blackcat] button[type=submit]{border-radius:11px 11px 8px 8px}
 
 .pet-talk[data-pet=shepherd]{--talk-paper:#233631;--talk-ink:#fff4da;--talk-edge:#c39961;--talk-field:#182724;--talk-send:#37675c;--talk-header:linear-gradient(120deg,#513a2c,#244b43)}
+
+.pet-talk[data-pet=elf]{--talk-paper:#293d32;--talk-ink:#fff5dd;--talk-edge:#cead70;--talk-field:#172c23;--talk-send:#974052}

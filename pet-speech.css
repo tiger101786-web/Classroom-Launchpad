@@ -29,3 +29,5 @@
 .pet-chat[data-pet=blackcat] strong{padding-right:22px;color:#f0c989}
 
 .pet-chat[data-pet=shepherd]{--paper:#273d36;--edge:#c99d61;--ink:#fff3dd;--label:#f3cc90;border-radius:18px;box-shadow:inset 0 0 0 2px #654a38,0 5px 10px #0004}
+
+.pet-chat[data-pet=elf]{--paper:#382b23;--edge:#d3ac69;--ink:#fff4dc;--label:#ffdd92}
