@@ -1,7 +1,7 @@
 (async function () {
   const stage = document.querySelector('.stage');
   const part = id => document.getElementById(id);
-  const figure=part('figure'), forearm=part('forearm'), wrist=part('wrist');
+  const forearm=part('forearm'), wrist=part('wrist');
   const palm=part('palm'), curled=part('curled'), expression=part('expression'), expressionArea=part('expression-area');
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const seatedPose=part('seated-pose'), bend=part('bend');
@@ -9,7 +9,7 @@
   let activeCycle='', cycleTime=0;
   let speechTime=0, last=0, lift=0, wristTurn=0, lean=0, opacity=0, face=4;
   const rig=await mountBlackCatRig(stage,'Toymaker',{
-    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['listen','happy','inspect'],durations:{wobble:2.8,inspect:2.4},
+    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['happy','inspect'],durations:{wobble:2.8,inspect:2.4},
     mount:()=>({
       draw(v){
         const now=performance.now(), dt=Math.min(.06,(now-last)/1000);last=now;
@@ -52,7 +52,7 @@
           seatedPose.setAttribute('filter','url(#seated-motion)');
           bend.setAttribute('scale',String(34*lean));
         }else seatedPose.removeAttribute('filter');
-        figure.setAttribute('transform','translate(180 374) scale(1 '+(1+v.breath*.005)+') translate(-180 -374)');
+
         if(motion){speechTime=0;return;}
         let target=0, next=face;
         const talking=v.action==='talk'||(!v.action&&!v.sleeping&&!dancing&&v.mouth>.01);
