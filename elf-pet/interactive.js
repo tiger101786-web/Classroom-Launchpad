@@ -10,9 +10,9 @@ window.createElfPet=function(onChange,onCustomize){
  function place(){if(host.hidden||host.closest('.pet-studio'))return;const b=pet.getBoundingClientRect();host.style.left=Math.max(8,Math.min(position?.x??innerWidth-b.width-34,innerWidth-b.width-8))+'px';host.style.top=Math.max(8,Math.min(position?.y??innerHeight*.48-90,innerHeight-b.height-8))+'px';}
  function fitName(){
    const label=host.querySelector('#workshop-name');
-   label.textContent=preferences.name;label.style.fontSize='20px';
+   label.textContent=preferences.name?.trim() || 'Pip';label.style.fontSize='23px';
    const width=label.getComputedTextLength();
-   if(width>123)label.style.fontSize=(20*123/width)+'px';
+   if(width>123)label.style.fontSize=(23*123/width)+'px';
  }
  function ensureRig(){if(rig||pending||host.hidden||disposed)return;pending=mountElfRig(host,preferences.skin).then(value=>{if(disposed){value.destroy();return;}rig=value;host.dataset.ready='true';refresh();rig.setSpeaking(speaking);}).catch(error=>{host.dataset.ready='error';console.warn('Workshop Elf animation could not load:',error.message);}).finally(()=>{pending=null;});}
  function refresh(){host.hidden=!visible||hidden;host.dataset.size=preferences.size;

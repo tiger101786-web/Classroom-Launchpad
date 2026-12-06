@@ -3,7 +3,7 @@ async function mountElfRig(stage){
   const forearm=part('forearm'), wrist=part('wrist');
   const palm=part('palm'), curled=part('curled'), expression=part('expression'), expressionArea=part('expression-area');
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-  const seatedPose=part('seated-pose'), bend=part('bend');
+  const seatedPose=part('seated-pose'), upper=part('pip-upper'), bend=part('bend');
   const cycle=part('seated-cycle'), cycleArt=cycle.querySelector('image');
   let activeCycle='', cycleTime=0;
   let speechTime=0, last=0, lift=0, wristTurn=0, lean=0, opacity=0, face=4;
@@ -46,10 +46,12 @@ async function mountElfRig(stage){
           cycle.setAttribute('viewBox',[(frame%8)*362,Math.floor(frame/8)*362,362,362].join(' '));
           cycleTime+=dt;
         }
-        lean+=(tilt*.75-lean)*(1-Math.exp(-dt*12));
+        lean+=(tilt-lean)*(1-Math.exp(-dt*12));
+        // Anchor the chest at the waist so the seated legs stay planted.
+        upper.setAttribute('transform','translate(0 235) skewX('+(-lean*5)+') scale(1 '+(1+v.breath*.014)+') translate(0 -235)');
         if(Math.abs(lean)>.006){
           seatedPose.setAttribute('filter','url(#seated-motion)');
-          bend.setAttribute('scale',String(34*lean));
+          bend.setAttribute('scale',String(50*lean));
         }else seatedPose.removeAttribute('filter');
 
         if(motion){speechTime=0;return;}
