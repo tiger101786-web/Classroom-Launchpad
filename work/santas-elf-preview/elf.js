@@ -4,10 +4,15 @@
   const forearm=part('forearm'), wrist=part('wrist');
   const palm=part('palm'), curled=part('curled'), expression=part('expression'), expressionArea=part('expression-area');
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-  const seatedPose=part('seated-pose'), upper=part('pip-upper'), bend=part('bend');
+  const seatedPose=part('seated-pose');
   const cycle=part('seated-cycle'), cycleArt=cycle.querySelector('image');
   let activeCycle='', cycleTime=0;
-  let speechTime=0, last=0, lift=0, wristTurn=0, lean=0, opacity=0, face=4;
+  let speechTime=0, last=0, lift=0, wristTurn=0, opacity=0, face=4;
+  // Rewriting a referenced SVG part invalidates both clipped copies of the pose.
+  function setPart(element, key, value){
+    const next=String(value);
+    if(element.getAttribute(key)!==next)element.setAttribute(key,next);
+  }
   const rig=await mountBlackCatRig(stage,'Toymaker',{
     id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['happy','inspect'],durations:{wobble:2.8,inspect:2.4},
     mount:()=>({
@@ -22,39 +27,33 @@
         wristTurn+=(waving*Math.sin(phase*Math.PI*8)*16-wristTurn)*ease;
         // All three pivots use the same painted elbow and wrist coordinates.
         // The cuff follows the forearm while the hand can turn independently.
-        forearm.setAttribute('transform','rotate('+(112*(1-lift))+' 102 245)');
-        wrist.setAttribute('transform','rotate('+wristTurn+' 109 209)');
+        setPart(forearm,'transform','rotate('+(112*(1-lift))+' 102 245)');
+        setPart(wrist,'transform','rotate('+wristTurn+' 109 209)');
         const opened=smooth((lift-.32)/.48);
-        palm.setAttribute('opacity',opened);
-        curled.setAttribute('opacity',1-opened);
-        const gesture=v.action==='inspect'?-1:0;
-        const tilt=gesture*Math.sin(Math.PI*Math.min(1,v.elapsed/2.4))**2;
-
+        setPart(palm,'opacity',opened);
+        setPart(curled,'opacity',1-opened);
         const dancing=stage.dataset.state==='dance', swaying=v.action==='wobble';
-        const motion=dancing?'dance':swaying?'sway':'';
+        const motion=dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
         if(motion!==activeCycle){
           // Each motion frame already contains its complete face. Clear any idle expression before switching layers.
-          opacity=0;expression.setAttribute('opacity','0');
+          opacity=0;setPart(expression,'opacity','0');
           activeCycle=motion;cycleTime=0;
           cycle.setAttribute('display',motion?'inline':'none');
           seatedPose.setAttribute('display',motion?'none':'inline');
-          if(motion)cycleArt.setAttribute('href',motion+'-cycle.webp');
+          if(motion){
+            cycleArt.setAttribute('height',motion==='inspect'?'1448':'2172');
+            cycleArt.setAttribute('href',(motion==='inspect'?'../../elf-pet/':'')+motion+'-cycle.webp');
+          }
         }
         if(motion){
           const period=dancing?1.2:1.4;
           const t=dancing?cycleTime:v.elapsed;
-          const frame=Math.floor(48*t/period)%48;
+          const frame=motion==='inspect'
+            ? Math.round(31*smooth(t/.95)*smooth((2.4-t)/.95))
+            : Math.floor(48*t/period)%48;
           cycle.setAttribute('viewBox',[(frame%8)*362,Math.floor(frame/8)*362,362,362].join(' '));
           cycleTime+=dt;
         }
-        lean+=(tilt-lean)*(1-Math.exp(-dt*12));
-        // Anchor the chest at the waist so the seated legs stay planted.
-        upper.setAttribute('transform','translate(0 235) skewX('+(-lean*5)+') scale(1 '+(1+v.breath*.014)+') translate(0 -235)');
-        if(Math.abs(lean)>.006){
-          seatedPose.setAttribute('filter','url(#seated-motion)');
-          bend.setAttribute('scale',String(50*lean));
-        }else seatedPose.removeAttribute('filter');
-
         if(motion){speechTime=0;return;}
         let target=0, next=face;
         const talking=v.action==='talk'||(!v.action&&!v.sleeping&&!dancing&&v.mouth>.01);
@@ -70,10 +69,10 @@
         else if(!duration && v.smile>.01){next=5;target=v.smile;}
         else if(!duration && v.close>.01){next=4;target=v.close;}
         if(next!==face&&opacity>.05)target=0;
-        else if(next!==face){face=next;expressionArea.setAttribute('mask',face>=10?'none':'url(#features)');expression.setAttribute('viewBox',[(face%4)*362,Math.floor(face/4)*362,362,362].join(' '));}
+        else if(next!==face){face=next;expressionArea.setAttribute('mask',face>=10?'none':'url(#features)');setPart(expression,'viewBox',[(face%4)*362,Math.floor(face/4)*362,362,362].join(' '));}
         opacity+=(target-opacity)*(1-Math.exp(-dt*28));
-        expression.setAttribute('opacity',opacity<.008?0:opacity);
-      },getState:()=>({lift,wristTurn,lean}),destroy(){}
+        setPart(expression,'opacity',opacity<.008?0:opacity);
+      },getState:()=>({lift,wristTurn}),destroy(){}
     })
   });
   const actions={idle:'Idle',hello:'Say hello',happy:'Happy eyes',blink:'Blink',talk:'Talk',paw:'Hand wave',inspect:'Lean left',wobble:'Sway',dance:'Dance',sleep:'Sleep',wake:'Wake and yawn'};

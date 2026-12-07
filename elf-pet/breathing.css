@@ -1,0 +1,15 @@
+/* The waist is the fixed edge between the upper artwork and the seated legs. */
+.pip-breath {
+  transform-box: view-box;
+  transform-origin: 0 235px;
+  will-change: transform;
+  animation: pip-seated-breath 1.7s ease-in-out infinite alternate;
+}
+@keyframes pip-seated-breath {
+  from { transform: scale3d(1, .986, 1); }
+  to { transform: scale3d(1, 1.014, 1); }
+}
+.pet-motion-off .pip-breath { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pip-breath { animation: none; }
+}
