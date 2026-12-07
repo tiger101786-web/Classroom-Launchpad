@@ -20,7 +20,7 @@ window.createElfPet=function(onChange,onCustomize){
   host.style.setProperty('--elf-ratio','416 / '+height);
   pet.querySelector('svg').setAttribute('viewBox','-28 0 416 '+height);
   host.querySelector('#elf-platform').style.display=preferences.platform?'':'none';
-  host.querySelector('#workshop-name').style.display=preferences.platform&&preferences.nameplate?'':'none';
+  host.querySelector('#workshop-name').style.display=preferences.platform && preferences.nameplate!==false?'':'none';
   if(!host.hidden){
     loadPetArtwork(host);fitName();ensureRig();
   }
