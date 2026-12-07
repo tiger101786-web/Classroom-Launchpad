@@ -1,7 +1,11 @@
 const elfMarkup=()=>`<svg viewBox="-28 0 416 459" role="img" aria-label="Pip, a seated Christmas elf holding a wooden toy train">
-<defs><clipPath id="back-deck"><path d="M49 343H309L341 368H18Z"/></clipPath></defs>
-<g id="elf-platform"><image data-pet-href="elf-pet/deck-planks.webp" x="18" y="343" width="323" height="25" preserveAspectRatio="none" clip-path="url(#back-deck)"/>
-<image data-pet-href="elf-pet/workshop-platform.webp" x="-24" y="296" width="408" height="154.9921875"/></g>
+<defs><clipPath id="back-deck"><path d="M49 343H309L341 368H18Z"/></clipPath>
+<clipPath id="pip-painted-deck"><path d="M66 358.5H280L286 364L317 378.5V383H32V377Z"/></clipPath>
+<filter id="pip-spruce-paint" color-interpolation-filters="sRGB"><feColorMatrix values=".03 .05 .02 0 .035  .15 .22 .08 0 .065  .10 .15 .055 0 .060  0 0 0 1 0"/></filter>
+</defs>
+<g id="elf-platform"><image class="pip-back-planks" data-pet-href="elf-pet/deck-planks.webp" x="18" y="343" width="323" height="25" preserveAspectRatio="none" clip-path="url(#back-deck)"/>
+<image id="pip-workbench-front" data-pet-href="elf-pet/workshop-platform.webp" x="-24" y="296" width="408" height="154.9921875"/>
+<g class="pip-workshop-finish" display="none" clip-path="url(#pip-painted-deck)"><use href="#pip-workbench-front" filter="url(#pip-spruce-paint)"/><path d="M32 378.5Q176 376.5 317 378.5" fill="none" stroke="#e6bd75" stroke-width="1.8"/></g></g>
 <defs>
   <svg id="rest-art" viewBox="0 0 362 362" width="362" height="362"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg>
   <svg id="released-art" viewBox="362 0 362 362" width="362" height="362"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg>

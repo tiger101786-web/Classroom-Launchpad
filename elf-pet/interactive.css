@@ -13,3 +13,7 @@
 .elf-companion .pet-button>svg.pip-plaque-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 .pet-studio #pet-stage .elf-companion .pet-button:disabled{opacity:1}
+
+.pet-studio[data-santas-workshop] .elf-companion #elf-platform{filter:drop-shadow(0 3px 2px #321b15bb)}
+.pet-studio[data-santas-workshop] .elf-companion .pip-back-planks{filter:url(#pip-spruce-paint)}
+.pet-studio[data-santas-workshop] .elf-companion .pip-workshop-finish{display:inline}
