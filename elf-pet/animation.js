@@ -1,9 +1,9 @@
 async function mountElfRig(stage){
   const part=id=>stage.querySelector('#'+id);
   const forearm=part('forearm'), wrist=part('wrist');
-  const palm=part('palm'), curled=part('curled'), expression=part('expression'), expressionArea=part('expression-area');
+  const palm=part('palm'), curled=part('curled'), expression=part('expression');
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
-  const seatedPose=part('seated-pose');
+  const seatedPose=part('seated-pose'), basePose=part('pip-base'), restingArt=part('resting-art'), awakeDetails=part('pip-awake-details');
   const cycle=part('seated-cycle'), cycleArt=cycle.querySelector('image');
   let activeCycle='', cycleTime=0;
   let speechTime=0, last=0, lift=0, wristTurn=0, opacity=0, face=4;
@@ -54,12 +54,16 @@ async function mountElfRig(stage){
           cycleTime+=dt;
         }
         if(motion){speechTime=0;return;}
+        // Sleep and yawn are complete painted poses, including the head and hands.
+        const fullPose=v.sleeping?10:v.yawn?11:0;
+        if(fullPose)setPart(restingArt,'viewBox',fullPose===10?'0 0 362 362':'362 0 362 362');
+        setPart(basePose,'href',fullPose?'#resting-art':'#rest-art');
+        setPart(awakeDetails,'display',fullPose?'none':'inline');
+        if(fullPose){speechTime=0;opacity=0;setPart(expression,'opacity',0);return;}
         let target=0, next=face;
         const talking=v.action==='talk'||(!v.action&&!v.sleeping&&!dancing&&v.mouth>.01);
         if(talking)speechTime+=dt;else speechTime=0;
-        if(v.sleeping){next=10;target=1;}
-        else if(v.yawn){next=11;target=Math.sin(Math.PI*Math.min(1,v.elapsed/3.5))**.7;}
-        else if(talking){
+        if(talking){
           // Two gently paced syllables and a short closed-mouth pause.
           const syllable=speechTime%1.7;
           target=syllable<1.30?Math.sin(Math.PI*syllable/.65)**2*.83:0;
@@ -68,7 +72,7 @@ async function mountElfRig(stage){
         else if(!duration && v.smile>.01){next=5;target=v.smile;}
         else if(!duration && v.close>.01){next=4;target=v.close;}
         if(next!==face&&opacity>.05)target=0;
-        else if(next!==face){face=next;expressionArea.setAttribute('mask',face>=10?'none':'url(#features)');setPart(expression,'viewBox',[(face%4)*362,Math.floor(face/4)*362,362,362].join(' '));}
+        else if(next!==face){face=next;setPart(expression,'viewBox',[(face%4)*362,Math.floor(face/4)*362,362,362].join(' '));}
         opacity+=(target-opacity)*(1-Math.exp(-dt*28));
         setPart(expression,'opacity',opacity<.008?0:opacity);
       },getState:()=>({lift,wristTurn}),destroy(){}
