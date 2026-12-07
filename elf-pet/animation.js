@@ -6,13 +6,14 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
   const seatedPose=part('seated-pose'), basePose=part('pip-base'), restingArt=part('resting-art'), awakeDetails=part('pip-awake-details');
   const cycle=part('seated-cycle'), waveArm=part('pip-wave-arm');
   const context=cycle.querySelector('canvas').getContext('2d');
+  const wakeDuration=2.15;
   const sheets=new Map();
   let paintedFrame=-1, wakingFromSleep=false;
   function sheetFor(motion){
     if(sheets.has(motion))return sheets.get(motion);
     const image=new Image();
     const sheet={image,ready:false};
-    const revision=motion==='wake'?'?v=20261207-yawn-contours':'';
+    const revision=motion==='wake'?'?v=20261207-yawn-sleeve':'';
     image.src=assetRoot+motion+'-cycle.webp'+revision;
     sheets.set(motion,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
@@ -29,7 +30,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     if(element.getAttribute(key)!==next)element.setAttribute(key,next);
   }
   const rig=await mountBlackCatRig(stage,'Toymaker',{
-    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['hello','happy','inspect'],durations:{wobble:2.8,inspect:2.4},
+    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['hello','happy','inspect'],durations:{wobble:2.8,inspect:2.4,wake:wakeDuration},
     mount:()=>({
       draw(v){
         const now=performance.now(), dt=Math.min(.06,(now-last)/1000);last=now;
@@ -72,16 +73,16 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         }
         if(motion){
           const period=dancing?1.2:1.4;
-          const duration=motion==='wake'?3.5:motion==='inspect'?2.4:2.8;
+          const duration=motion==='wake'?wakeDuration:motion==='inspect'?2.4:2.8;
           const t=motion==='dance'?cycleTime:duration*Math.max(0,v.elapsed-startElapsed)/Math.max(.016,duration-startElapsed);
           let frame=motion==='inspect'
             ? Math.round(31*smooth(t/.95)*smooth((2.4-t)/.95))
             : Math.floor(48*t/period)%48;
           if(motion==='wake'){
-            const rise=wakingFromSleep ? .75 : 0;
+            const rise=wakingFromSleep ? .38 : 0;
             if(t<rise)frame=Math.round(15*smooth(t/rise));
             else {
-              const reach=smooth((t-rise)/(1.8-rise))*smooth((3.5-t)/1.15);
+              const reach=smooth((t-rise)/.56)*smooth((wakeDuration-t)/.60);
               frame=16+Math.round(31*reach);
             }
           }
