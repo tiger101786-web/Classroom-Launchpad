@@ -34,7 +34,8 @@ dialog.querySelector('#pet-select').add(new Option('Chicken Nugget','nugget'));
 // Interface themes are a local display preference, separate from pet/account data.
 const themeControl=document.createElement('label');themeControl.className='studio-theme-control';themeControl.innerHTML='Studio theme <select aria-label="Studio theme" title="Saved on this device"><option value="crimson">Crimson</option><option value="woodland">Woodland</option><option value="sky">Cloud Sky</option><option value="scrapbook">Scrapbook</option><option value="tropical">Tropical</option><option value="autumn">Autumn</option><option value="diner">Retro Diner</option></select>';dialog.querySelector('.studio-footer').append(themeControl);
 themeControl.querySelector('select').add(new Option('Neon Gaming','neon'));
-const themeNames=['crimson','woodland','sky','scrapbook','tropical','autumn','diner','neon'];
+themeControl.querySelector('select').add(new Option('Santa’s Workshop','santas-workshop'));
+const themeNames=['santas-workshop','crimson','woodland','sky','scrapbook','tropical','autumn','diner','neon'];
 const themeSelect=themeControl.querySelector('select');let theme='crimson';try{const savedTheme=localStorage.getItem('petStudioTheme');if(themeNames.includes(savedTheme))theme=savedTheme}catch{}
 const christmasOption=new Option('Christmas Eve','christmas-eve');
 let evergreenTheme='christmas-eve';
@@ -44,9 +45,10 @@ function applyStudioTheme(){
  if(evergreen&&!christmasOption.parentNode)themeSelect.add(christmasOption);
  if(!evergreen)christmasOption.remove();
  const selected=evergreen?evergreenTheme:theme;
- // The mantel artwork uses the same board and control positions as Autumn.
- dialog.dataset.theme=selected==='christmas-eve'?'autumn':selected;
+ // Both indoor scenes use the seasonal board layout.
+ dialog.dataset.theme=['christmas-eve','santas-workshop'].includes(selected)?'autumn':selected;
  dialog.toggleAttribute('data-christmas-eve',selected==='christmas-eve');
+ dialog.toggleAttribute('data-santas-workshop',selected==='santas-workshop');
  themeSelect.value=selected;
 }
 themeSelect.onchange=()=>{
