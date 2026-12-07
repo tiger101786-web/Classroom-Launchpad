@@ -3,13 +3,14 @@ function updateElfPoseLayers(host,skin,toy){
   const key=skin+'/'+toy;
   if(host.dataset.poseWardrobe===key)return;
   host.dataset.poseWardrobe=key;
-  for(const id of ['rest-art','released-art','raised-art','resting-art']){
+  const skinRoot=skin==='Toymaker'?'elf-pet/':'elf-pet/wardrobe/'+skin+'/';
+  host.querySelector('#wave-cuff-art').setAttribute('href',skinRoot+'wave-cuff.webp');
+  for(const id of ['rest-art','released-art','resting-art']){
     const pose=host.querySelector('#'+id), original=pose.querySelector('image');
     for(const layer of pose.querySelectorAll('.elf-costume-layer'))layer.remove();
     const poses=id==='resting-art'?'resting-poses':'workshop-poses';
-    const skinRoot=skin==='Toymaker'?'elf-pet/':'elf-pet/wardrobe/'+skin+'/';
     original.removeAttribute('data-pet-href');
-    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='postmaster'?'?v=uniform2':skin==='frosty'||skin==='shelf-elf'?'?v=fit2':''));
+    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':'?v=gesture4'));
     if(toy!=='train'){
       const layer=document.createElementNS(pose.namespaceURI,'image');
       layer.setAttribute('class','elf-costume-layer');
@@ -37,7 +38,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     if(sheets.has(key))return sheets.get(key);
     const image=new Image();
     const sheet={image,ready:false};
-    const revision=style==='postmaster'?'?v=uniform2':style?'?v=3':motion==='wake'?'?v=20261207-yawn-sleeve':'';
+    const revision=style?'?v=gesture4':motion==='wake'?'?v=20261207-yawn-sleeve':'';
     image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+motion+'-cycle.webp'+revision;
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
