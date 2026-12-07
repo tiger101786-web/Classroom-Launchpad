@@ -5,18 +5,19 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const seatedPose=part('seated-pose'), basePose=part('pip-base'), restingArt=part('resting-art'), awakeDetails=part('pip-awake-details');
   const cycle=part('seated-cycle'), waveArm=part('pip-wave-arm');
+  const context=cycle.querySelector('canvas').getContext('2d');
   const sheets=new Map();
+  let paintedFrame=-1, wakingFromSleep=false;
   function sheetFor(motion){
     if(sheets.has(motion))return sheets.get(motion);
-    const image=document.createElementNS(cycle.namespaceURI,'image');
+    const image=new Image();
     const sheet={image,ready:false};
-    image.setAttribute('width',2896);
-    image.setAttribute('height',motion==='inspect'?1448:2172);
-    image.setAttribute('display','none');
-    image.addEventListener('load',()=>{sheet.ready=true;},{once:true});
-    cycle.append(image);
-    image.setAttribute('href',assetRoot+motion+'-cycle.webp');
+    image.src=assetRoot+motion+'-cycle.webp';
     sheets.set(motion,sheet);
+    image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
+      // The seated pose stays visible if this sheet cannot load.
+      sheet.ready=false;
+    });
     return sheet;
   }
   let activeCycle='', cycleTime=0, startElapsed=0;
@@ -47,32 +48,50 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         setPart(palm,'opacity',opened);
         setPart(curled,'opacity',1-opened);
         const dancing=stage.dataset.state==='dance', swaying=v.action==='wobble';
-        const requested=dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
+        if(v.sleeping){wakingFromSleep=true;sheetFor('wake');}
+        else if(!v.yawn)wakingFromSleep=false;
+        const requested=v.yawn?'wake':dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
         const sheet=requested && sheetFor(requested);
         const motion=sheet.ready?requested:'';
         if(motion!==activeCycle){
           // Each motion frame already contains its complete face. Clear any idle expression before switching layers.
           opacity=0;setPart(expression,'opacity','0');
-          if(activeCycle)sheets.get(activeCycle).image.setAttribute('display','none');
+          paintedFrame=-1;
           activeCycle=motion;cycleTime=0;startElapsed=v.elapsed;
-          cycle.setAttribute('display',motion?'inline':'none');
-          seatedPose.setAttribute('display',motion?'none':'inline');
-          if(motion)sheet.image.setAttribute('display','inline');
+          if(!motion){
+            seatedPose.setAttribute('display','inline');
+            cycle.setAttribute('display','none');
+          }
         }
         if(motion){
           const period=dancing?1.2:1.4;
-          const duration=motion==='inspect'?2.4:2.8;
-          const t=dancing?cycleTime:duration*Math.max(0,v.elapsed-startElapsed)/Math.max(.016,duration-startElapsed);
-          const frame=motion==='inspect'
+          const duration=motion==='wake'?3.5:motion==='inspect'?2.4:2.8;
+          const t=motion==='dance'?cycleTime:duration*Math.max(0,v.elapsed-startElapsed)/Math.max(.016,duration-startElapsed);
+          let frame=motion==='inspect'
             ? Math.round(31*smooth(t/.95)*smooth((2.4-t)/.95))
             : Math.floor(48*t/period)%48;
-          cycle.setAttribute('viewBox',[(frame%8)*362,Math.floor(frame/8)*362,362,362].join(' '));
+          if(motion==='wake'){
+            const rise=wakingFromSleep ? .75 : 0;
+            if(t<rise)frame=Math.round(15*smooth(t/rise));
+            else {
+              const reach=smooth((t-rise)/(1.8-rise))*smooth((3.5-t)/1.15);
+              frame=16+Math.round(31*reach);
+            }
+          }
+          if(frame!==paintedFrame){
+            // Commit a complete bitmap before taking the seated artwork off screen.
+            context.globalCompositeOperation='copy';
+            context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,362,0,0,362,362);
+            paintedFrame=frame;
+            cycle.setAttribute('display','inline');
+            seatedPose.setAttribute('display','none');
+          }
           cycleTime+=dt;
         }
         if(motion){speechTime=0;return;}
         // Sleep and yawn are complete painted poses, including the head and hands.
-        const fullPose=v.sleeping?10:v.yawn?11:0;
-        if(fullPose)setPart(restingArt,'viewBox',fullPose===10?'0 0 362 362':'362 0 362 362');
+        const fullPose=v.sleeping || (v.yawn && wakingFromSleep)?10:0;
+        if(fullPose)setPart(restingArt,'viewBox','0 0 362 362');
         setPart(basePose,'href',fullPose?'#resting-art':'#rest-art');
         setPart(awakeDetails,'display',fullPose?'none':'inline');
         if(fullPose){speechTime=0;opacity=0;setPart(expression,'opacity',0);return;}
