@@ -12,7 +12,8 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     if(sheets.has(motion))return sheets.get(motion);
     const image=new Image();
     const sheet={image,ready:false};
-    image.src=assetRoot+motion+'-cycle.webp';
+    const revision=motion==='wake'?'?v=20261207-single-arm':'';
+    image.src=assetRoot+motion+'-cycle.webp'+revision;
     sheets.set(motion,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
       // The seated pose stays visible if this sheet cannot load.
