@@ -1,4 +1,4 @@
-window.elfDefaults=()=>({skin:'Toymaker',name:'Pip',platform:true,nameplate:true,motion:true,size:'medium',asleep:false});
+window.elfDefaults=()=>({skin:'Toymaker',bench:'workshop',toy:'train',name:'Pip',platform:true,nameplate:true,motion:true,size:'medium',asleep:false});
 window.createElfPet=function(onChange,onCustomize){
  'use strict';
  const host=document.createElement('div');host.className='elf-companion';host.hidden=true;
@@ -16,6 +16,21 @@ window.createElfPet=function(onChange,onCustomize){
  }
  function ensureRig(){if(rig||pending||host.hidden||disposed)return;pending=mountElfRig(host).then(value=>{if(disposed){value.destroy();return;}rig=value;host.dataset.ready='true';refresh();rig.setSpeaking(speaking);}).catch(error=>{host.dataset.ready='error';console.warn('Workshop Elf animation could not load:',error.message);}).finally(()=>{pending=null;});}
  function refresh(){host.hidden=!visible||hidden;host.dataset.size=preferences.size;
+  const {skin,bench,toy}=preferences;
+  host.dataset.elfSkin=skin;
+  host.dataset.elfToy=toy;
+  const original=bench==='workshop';
+  host.querySelector('#pip-original-bench').setAttribute('display',original?'inline':'none');
+  const alternate=host.querySelector('#pip-alternate-bench');
+  alternate.setAttribute('display',original?'none':'inline');
+  if(!original){
+    const candy=bench==='candy-cane';
+    alternate.setAttribute('href','elf-pet/wardrobe/'+bench+'.webp?v=2');
+    alternate.setAttribute('y',candy?'278':'309');
+    alternate.setAttribute('height',candy?'180':'135');
+  }
+  host.querySelector('#workshop-name').setAttribute('y',original?'434':bench==='candy-cane'?'410':'414');
+  if(!host.hidden)updateElfPoseLayers(host,skin,toy);
   const height=preferences.platform?459:380;
   host.style.setProperty('--elf-ratio','416 / '+height);
   pet.querySelector('svg').setAttribute('viewBox','-28 0 416 '+height);

@@ -1,3 +1,26 @@
+function updateElfPoseLayers(host,skin,toy){
+  // The pose definitions are reused by the breathing, hand and expression layers.
+  const key=skin+'/'+toy;
+  if(host.dataset.poseWardrobe===key)return;
+  host.dataset.poseWardrobe=key;
+  for(const id of ['rest-art','released-art','raised-art','resting-art']){
+    const pose=host.querySelector('#'+id), original=pose.querySelector('image');
+    for(const layer of pose.querySelectorAll('.elf-costume-layer'))layer.remove();
+    const poses=id==='resting-art'?'resting-poses':'workshop-poses';
+    const skinRoot=skin==='Toymaker'?'elf-pet/':'elf-pet/wardrobe/'+skin+'/';
+    original.removeAttribute('data-pet-href');
+    original.setAttribute('href',skinRoot+poses+'.webp');
+    if(toy!=='train'){
+      const layer=document.createElementNS(pose.namespaceURI,'image');
+      layer.setAttribute('class','elf-costume-layer');
+      layer.setAttribute('width',original.getAttribute('width'));
+      layer.setAttribute('height',original.getAttribute('height'));
+      layer.setAttribute('href','elf-pet/wardrobe/'+toy+'/'+poses+'.webp?v=2');
+      pose.append(layer);
+    }
+  }
+}
+
 async function mountElfRig(stage, assetRoot="elf-pet/"){
   const part=id=>stage.querySelector('#'+id);
   const forearm=part('forearm'), wrist=part('wrist');
@@ -9,19 +32,21 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
   const wakeDuration=2.15;
   const sheets=new Map();
   let paintedFrame=-1, wakingFromSleep=false;
-  function sheetFor(motion){
-    if(sheets.has(motion))return sheets.get(motion);
+  function sheetFor(motion,style=''){
+    const key=style+'/'+motion;
+    if(sheets.has(key))return sheets.get(key);
     const image=new Image();
     const sheet={image,ready:false};
-    const revision=motion==='wake'?'?v=20261207-yawn-sleeve':'';
-    image.src=assetRoot+motion+'-cycle.webp'+revision;
-    sheets.set(motion,sheet);
+    const revision=style?'?v=2':motion==='wake'?'?v=20261207-yawn-sleeve':'';
+    image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+motion+'-cycle.webp'+revision;
+    sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
       // The seated pose stays visible if this sheet cannot load.
       sheet.ready=false;
     });
     return sheet;
   }
+  let wardrobeKey='', overlays=[];
   let activeCycle='', cycleTime=0, startElapsed=0;
   let speechTime=0, last=0, lift=0, wristTurn=0, opacity=0, face=4;
   // Rewriting a referenced SVG part invalidates both clipped copies of the pose.
@@ -56,11 +81,22 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         setPart(palm,'opacity',opened);
         setPart(curled,'opacity',1-opened);
         const dancing=stage.dataset.state==='dance', swaying=v.action==='wobble';
-        if(v.sleeping){wakingFromSleep=true;sheetFor('wake');}
+        if(v.sleeping){wakingFromSleep=true;sheetFor('wake',stage.dataset.elfSkin==='Toymaker'?'':stage.dataset.elfSkin);}
         else if(!v.yawn)wakingFromSleep=false;
         const requested=v.yawn?'wake':dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
-        const sheet=requested && sheetFor(requested);
-        const motion=sheet.ready?requested:'';
+        const skin=stage.dataset.elfSkin||'Toymaker', toy=stage.dataset.elfToy||'train';
+        const nextWardrobe=skin+'/'+toy;
+        if(nextWardrobe!==wardrobeKey){
+          wardrobeKey=nextWardrobe;
+          overlays=toy==='train'?[]:[toy];
+          for(const key of sheets.keys()){
+            const style=key.split('/')[0];
+            if(style && style!==skin && !overlays.includes(style))sheets.delete(key);
+          }
+          paintedFrame=-1;
+        }
+        const sheet=requested && sheetFor(requested,skin==='Toymaker'?'':skin);
+        const motion=requested && sheet.ready && overlays.every(style=>sheetFor(requested,style).ready)?requested:'';
         if(motion!==activeCycle){
           // Each motion frame already contains its complete face. Clear any idle expression before switching layers.
           opacity=0;setPart(expression,'opacity','0');
@@ -90,6 +126,11 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
             // Commit a complete bitmap before taking the seated artwork off screen.
             context.globalCompositeOperation='copy';
             context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,362,0,0,362,362);
+            context.globalCompositeOperation='source-over';
+            for(const style of overlays){
+              const layer=sheetFor(motion,style).image;
+              context.drawImage(layer,(frame%8)*175,Math.floor(frame/8)*166,175,166,115,145,175,166);
+            }
             paintedFrame=frame;
             cycle.setAttribute('display','inline');
             seatedPose.setAttribute('display','none');
