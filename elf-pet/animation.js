@@ -39,11 +39,17 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         lift+=(raised-lift)*ease;
         const waving=smooth((phase-.24)/.15)*smooth((.82-phase)/.15);
         wristTurn+=(waving*Math.sin(phase*Math.PI*8)*16-wristTurn)*ease;
-        // All three pivots use the same painted elbow and wrist coordinates.
-        // The cuff follows the forearm while the hand can turn independently.
-        setPart(forearm,'transform','rotate('+(112*(1-lift))+' 102 245)');
+        // At rest, undo the curled hand's raised-pose transform so its fingers
+        // land on the very same pixels as the hand painted on the train.
+        const settle=1-smooth(lift/.45);
+        const restAngle=110*Math.PI/180;
+        const wristX=102+7*Math.cos(restAngle)+36*Math.sin(restAngle);
+        const wristY=245+7*Math.sin(restAngle)-36*Math.cos(restAngle);
+        setPart(forearm,'transform','translate('+((124-wristX)*settle)+' '+((256-wristY)*settle)+') rotate('+(110*(1-lift))+' 102 245)');
         setPart(wrist,'transform','rotate('+wristTurn+' 109 209)');
-        setPart(waveArm,'display',lift>.001?'inline':'none');
+        const armBlend=smooth(lift/.16);
+        setPart(waveArm,'opacity',armBlend);
+        setPart(waveArm,'display',armBlend>.00001?'inline':'none');
         const opened=smooth((lift-.32)/.48);
         setPart(palm,'opacity',opened);
         setPart(curled,'opacity',1-opened);
