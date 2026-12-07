@@ -19,16 +19,16 @@ const elfMarkup=()=>`<svg viewBox="-28 0 416 459" role="img" aria-label="Seated 
 </defs>
 <g id="figure"><svg id="cel" x="4" y="41" width="335" height="335" viewBox="0 0 362 362" overflow="hidden">
 <g id="seated-pose"><defs>
-<clipPath id="pip-upper-clip"><rect width="362" height="235"/></clipPath>
+<clipPath id="pip-upper-clip"><rect width="362" height="194"/></clipPath>
 <!-- Underlap the breathing layer so fractional scaling cannot expose the background. -->
-<clipPath id="pip-lower-clip"><rect y="229" width="362" height="133"/></clipPath>
+<clipPath id="pip-lower-clip"><rect y="188" width="362" height="174"/></clipPath>
 <svg id="resting-art" viewBox="0 0 362 362" width="362" height="362" overflow="hidden"><image data-pet-href="elf-pet/resting-poses.webp" width="724" height="362"/></svg>
 <g id="pip-layers"><use id="pip-base" href="#rest-art"/><g id="pip-awake-details"><g id="pip-wave-arm" display="none"><use href="#released-art" clip-path="url(#clear-hand)"/>
 <g id="forearm"><use href="#raised-art" clip-path="url(#cuff)"/><g id="wrist"><g id="curled"><use href="#rest-art" clip-path="url(#rest-hand)" transform="translate(109 209) rotate(-110) translate(-124 -256)"/></g><use id="palm" href="#raised-art" clip-path="url(#open-hand)"/></g></g>
 </g><g id="expression-area" mask="url(#features)"><svg id="expression" viewBox="0 362 362 362" width="362" height="362" opacity="0" overflow="hidden"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg></g></g></g></defs>
 <use href="#pip-layers" clip-path="url(#pip-lower-clip)"/>
 <g class="pip-breath"><use href="#pip-layers" clip-path="url(#pip-upper-clip)"/></g></g><foreignObject id="seated-cycle" width="362" height="362" display="none"><canvas xmlns="http://www.w3.org/1999/xhtml" width="362" height="362" style="display:block"></canvas></foreignObject></svg></g>
-<g id="pip-music-symbols" opacity="0" fill="#ffe395" stroke="#6c3441" stroke-width="1" font-size="30"><text x="61" y="187">â™«</text><text x="273" y="234">â™ª</text><text x="75" y="273">â™ª</text></g>
+<g id="pip-music-symbols" opacity="0" fill="#ffe395" stroke="#6c3441" stroke-width="1" font-size="30"><text x="61" y="187">&#9835;</text><text x="273" y="234">&#9834;</text><text x="75" y="273">&#9834;</text></g>
 <g id="pip-sleep-symbols" opacity="0" fill="#ffedbe" stroke="#764950" stroke-width=".7" font-family="Georgia" font-weight="bold"><text x="248" y="132" font-size="18">z</text><text x="264" y="111" font-size="24">Z</text><text x="286" y="84" font-size="30">Z</text></g>
 </svg>
 <svg class="pip-plaque-overlay" viewBox="-28 0 416 459" aria-hidden="true"><text id="workshop-name" x="178" y="434" text-anchor="middle" fill="#fff0c4" stroke="#34210d" stroke-width="1.3" paint-order="stroke" font-family="Georgia,serif" font-weight="bold" font-size="23">Pip</text>
