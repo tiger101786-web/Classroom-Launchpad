@@ -1,11 +1,25 @@
-async function mountElfRig(stage){
+async function mountElfRig(stage, assetRoot="elf-pet/"){
   const part=id=>stage.querySelector('#'+id);
   const forearm=part('forearm'), wrist=part('wrist');
   const palm=part('palm'), curled=part('curled'), expression=part('expression');
   const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
   const seatedPose=part('seated-pose'), basePose=part('pip-base'), restingArt=part('resting-art'), awakeDetails=part('pip-awake-details');
-  const cycle=part('seated-cycle'), cycleArt=cycle.querySelector('image');
-  let activeCycle='', cycleTime=0;
+  const cycle=part('seated-cycle'), waveArm=part('pip-wave-arm');
+  const sheets=new Map();
+  function sheetFor(motion){
+    if(sheets.has(motion))return sheets.get(motion);
+    const image=document.createElementNS(cycle.namespaceURI,'image');
+    const sheet={image,ready:false};
+    image.setAttribute('width',2896);
+    image.setAttribute('height',motion==='inspect'?1448:2172);
+    image.setAttribute('display','none');
+    image.addEventListener('load',()=>{sheet.ready=true;},{once:true});
+    cycle.append(image);
+    image.setAttribute('href',assetRoot+motion+'-cycle.webp');
+    sheets.set(motion,sheet);
+    return sheet;
+  }
+  let activeCycle='', cycleTime=0, startElapsed=0;
   let speechTime=0, last=0, lift=0, wristTurn=0, opacity=0, face=4;
   // Rewriting a referenced SVG part invalidates both clipped copies of the pose.
   function setPart(element, key, value){
@@ -13,7 +27,7 @@ async function mountElfRig(stage){
     if(element.getAttribute(key)!==next)element.setAttribute(key,next);
   }
   const rig=await mountBlackCatRig(stage,'Toymaker',{
-    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['happy','inspect'],durations:{wobble:2.8,inspect:2.4},
+    id:'pip',defaults:()=>({motion:true,asleep:false}),idleActions:['hello','happy','inspect'],durations:{wobble:2.8,inspect:2.4},
     mount:()=>({
       draw(v){
         const now=performance.now(), dt=Math.min(.06,(now-last)/1000);last=now;
@@ -28,25 +42,27 @@ async function mountElfRig(stage){
         // The cuff follows the forearm while the hand can turn independently.
         setPart(forearm,'transform','rotate('+(112*(1-lift))+' 102 245)');
         setPart(wrist,'transform','rotate('+wristTurn+' 109 209)');
+        setPart(waveArm,'display',lift>.001?'inline':'none');
         const opened=smooth((lift-.32)/.48);
         setPart(palm,'opacity',opened);
         setPart(curled,'opacity',1-opened);
         const dancing=stage.dataset.state==='dance', swaying=v.action==='wobble';
-        const motion=dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
+        const requested=dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
+        const sheet=requested && sheetFor(requested);
+        const motion=sheet.ready?requested:'';
         if(motion!==activeCycle){
           // Each motion frame already contains its complete face. Clear any idle expression before switching layers.
           opacity=0;setPart(expression,'opacity','0');
-          activeCycle=motion;cycleTime=0;
+          if(activeCycle)sheets.get(activeCycle).image.setAttribute('display','none');
+          activeCycle=motion;cycleTime=0;startElapsed=v.elapsed;
           cycle.setAttribute('display',motion?'inline':'none');
           seatedPose.setAttribute('display',motion?'none':'inline');
-          if(motion){
-            cycleArt.setAttribute('height',motion==='inspect'?'1448':'2172');
-            cycleArt.setAttribute('href','elf-pet/'+motion+'-cycle.webp');
-          }
+          if(motion)sheet.image.setAttribute('display','inline');
         }
         if(motion){
           const period=dancing?1.2:1.4;
-          const t=dancing?cycleTime:v.elapsed;
+          const duration=motion==='inspect'?2.4:2.8;
+          const t=dancing?cycleTime:duration*Math.max(0,v.elapsed-startElapsed)/Math.max(.016,duration-startElapsed);
           const frame=motion==='inspect'
             ? Math.round(31*smooth(t/.95)*smooth((2.4-t)/.95))
             : Math.floor(48*t/period)%48;

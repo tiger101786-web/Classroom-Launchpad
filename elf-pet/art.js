@@ -17,11 +17,11 @@ const elfMarkup=()=>`<svg viewBox="-28 0 416 459" role="img" aria-label="Pip, a 
 <!-- Underlap the breathing layer so fractional scaling cannot expose the background. -->
 <clipPath id="pip-lower-clip"><rect y="229" width="362" height="133"/></clipPath>
 <svg id="resting-art" viewBox="0 0 362 362" width="362" height="362" overflow="hidden"><image data-pet-href="elf-pet/resting-poses.webp" width="724" height="362"/></svg>
-<g id="pip-layers"><use id="pip-base" href="#rest-art"/><g id="pip-awake-details"><use href="#released-art" clip-path="url(#clear-hand)"/>
+<g id="pip-layers"><use id="pip-base" href="#rest-art"/><g id="pip-awake-details"><g id="pip-wave-arm" display="none"><use href="#released-art" clip-path="url(#clear-hand)"/>
 <g id="forearm"><use href="#raised-art" clip-path="url(#cuff)"/><g id="wrist"><g id="curled"><use href="#rest-art" clip-path="url(#rest-hand)" transform="translate(109 209) rotate(-110) translate(-124 -256)"/></g><use id="palm" href="#raised-art" clip-path="url(#open-hand)"/></g></g>
-<g id="expression-area" mask="url(#features)"><svg id="expression" viewBox="0 362 362 362" width="362" height="362" opacity="0" overflow="hidden"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg></g></g></g></defs>
+</g><g id="expression-area" mask="url(#features)"><svg id="expression" viewBox="0 362 362 362" width="362" height="362" opacity="0" overflow="hidden"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg></g></g></g></defs>
 <use href="#pip-layers" clip-path="url(#pip-lower-clip)"/>
-<g class="pip-breath"><use href="#pip-layers" clip-path="url(#pip-upper-clip)"/></g></g><svg id="seated-cycle" width="362" height="362" overflow="hidden" display="none" viewBox="0 0 362 362"><image width="2896" height="2172"/></svg></svg></g>
+<g class="pip-breath"><use href="#pip-layers" clip-path="url(#pip-upper-clip)"/></g></g><svg id="seated-cycle" width="362" height="362" overflow="hidden" display="none" viewBox="0 0 362 362"></svg></svg></g>
 <g id="pip-music-symbols" opacity="0" fill="#ffe395" stroke="#6c3441" stroke-width="1" font-size="30"><text x="61" y="187">♫</text><text x="273" y="234">♪</text><text x="75" y="273">♪</text></g>
 <g id="pip-sleep-symbols" opacity="0" fill="#ffedbe" stroke="#764950" stroke-width=".7" font-family="Georgia" font-weight="bold"><text x="248" y="132" font-size="18">z</text><text x="264" y="111" font-size="24">Z</text><text x="286" y="84" font-size="30">Z</text></g>
 </svg>

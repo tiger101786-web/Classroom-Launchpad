@@ -14,7 +14,7 @@ window.createElfPet=function(onChange,onCustomize){
    const width=label.getComputedTextLength();
    if(width>123)label.style.fontSize=(23*123/width)+'px';
  }
- function ensureRig(){if(rig||pending||host.hidden||disposed)return;pending=mountElfRig(host,preferences.skin).then(value=>{if(disposed){value.destroy();return;}rig=value;host.dataset.ready='true';refresh();rig.setSpeaking(speaking);}).catch(error=>{host.dataset.ready='error';console.warn('Workshop Elf animation could not load:',error.message);}).finally(()=>{pending=null;});}
+ function ensureRig(){if(rig||pending||host.hidden||disposed)return;pending=mountElfRig(host).then(value=>{if(disposed){value.destroy();return;}rig=value;host.dataset.ready='true';refresh();rig.setSpeaking(speaking);}).catch(error=>{host.dataset.ready='error';console.warn('Workshop Elf animation could not load:',error.message);}).finally(()=>{pending=null;});}
  function refresh(){host.hidden=!visible||hidden;host.dataset.size=preferences.size;
   const height=preferences.platform?459:380;
   host.style.setProperty('--elf-ratio','416 / '+height);
