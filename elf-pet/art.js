@@ -10,6 +10,7 @@ const elfMarkup=()=>`<svg viewBox="-28 0 416 459" role="img" aria-label="Seated 
 </g>
 <defs>
   <svg id="pip-unadorned-hand" viewBox="0 0 362 362" width="362" height="362"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg>
+  <g id="shelf-wave-base"><image id="shelf-release-body" width="362" height="362"/><image id="shelf-release-toy" width="362" height="362"/></g>
   <svg id="rest-art" viewBox="0 0 362 362" width="362" height="362"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg>
   <svg id="released-art" viewBox="362 0 362 362" width="362" height="362"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg>
   <radialGradient id="face-fade"><stop offset=".76" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="features" maskUnits="userSpaceOnUse" x="135" y="63" width="125" height="87"><ellipse cx="200" cy="106" rx="61" ry="43" fill="url(#face-fade)"/></mask><clipPath id="clear-hand"><path d="M76 243Q103 222 140 232L150 238H189V297H115L79 262Z"/></clipPath>
@@ -24,7 +25,7 @@ const elfMarkup=()=>`<svg viewBox="-28 0 416 459" role="img" aria-label="Seated 
 <svg id="resting-art" viewBox="0 0 362 362" width="362" height="362" overflow="hidden"><image data-pet-href="elf-pet/resting-poses.webp" width="724" height="362"/></svg>
 <g id="pip-layers"><use id="pip-base" href="#rest-art"/><g id="pip-awake-details"><g id="expression-area" mask="url(#features)"><svg id="expression" viewBox="0 362 362 362" width="362" height="362" opacity="0" overflow="hidden"><image data-pet-href="elf-pet/workshop-poses.webp" width="1448" height="1086"/></svg></g></g></g></defs>
 <use href="#pip-layers" clip-path="url(#pip-lower-clip)"/>
-<g class="pip-breath"><use href="#pip-layers" clip-path="url(#pip-upper-clip)"/></g><g id="pip-wave-arm" display="none"><use href="#released-art" clip-path="url(#clear-hand)"/>
+<g class="pip-breath"><use href="#pip-layers" clip-path="url(#pip-upper-clip)"/></g><g id="pip-wave-arm" display="none"><use id="clear-rest-hand" href="#released-art" clip-path="url(#clear-hand)"/>
 <g id="forearm"><image id="wave-cuff-art" x="71" y="195" width="68" height="71" clip-path="url(#cuff)"/><g id="wrist"><g id="curled"><use href="#pip-unadorned-hand" clip-path="url(#rest-hand)" transform="translate(109 209) rotate(-110) translate(-124 -256)"/></g><image id="palm" data-pet-href="elf-pet/wave-palm.webp" x="84" y="117" width="74" height="110"/></g></g>
 </g></g><foreignObject id="seated-cycle" width="362" height="362" display="none"><canvas xmlns="http://www.w3.org/1999/xhtml" width="362" height="362" style="display:block"></canvas></foreignObject></svg></g>
 <g id="pip-music-symbols" opacity="0" fill="#ffe395" stroke="#6c3441" stroke-width="1" font-size="30"><text x="61" y="187">&#9835;</text><text x="273" y="234">&#9834;</text><text x="75" y="273">&#9834;</text></g>

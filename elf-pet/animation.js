@@ -4,7 +4,18 @@ function updateElfPoseLayers(host,skin,toy){
   if(host.dataset.poseWardrobe===key)return;
   host.dataset.poseWardrobe=key;
   const skinRoot=skin==='Toymaker'?'elf-pet/':'elf-pet/wardrobe/'+skin+'/';
-  host.querySelector('#wave-cuff-art').setAttribute('href',skinRoot+'wave-cuff.webp');
+  const shelf=skin==='shelf-elf';
+  const cuff=host.querySelector('#wave-cuff-art');
+  cuff.setAttribute('href',skinRoot+'wave-cuff.webp?v=5');
+  if(shelf)cuff.removeAttribute('clip-path');
+  else cuff.setAttribute('clip-path','url(#cuff)');
+  host.querySelector('#clear-rest-hand').setAttribute('display',shelf?'none':'inline');
+  if(shelf){
+    host.querySelector('#shelf-release-body').setAttribute('href',skinRoot+'wave-release.webp');
+    const prop=host.querySelector('#shelf-release-toy');
+    if(toy==='train')prop.removeAttribute('href');
+    else prop.setAttribute('href','elf-pet/wardrobe/'+toy+'/wave-release.webp');
+  }
   for(const id of ['rest-art','released-art','resting-art']){
     const pose=host.querySelector('#'+id), original=pose.querySelector('image');
     for(const layer of pose.querySelectorAll('.elf-costume-layer'))layer.remove();
@@ -16,7 +27,7 @@ function updateElfPoseLayers(host,skin,toy){
       layer.setAttribute('class','elf-costume-layer');
       layer.setAttribute('width',original.getAttribute('width'));
       layer.setAttribute('height',original.getAttribute('height'));
-      layer.setAttribute('href','elf-pet/wardrobe/'+toy+'/'+poses+'.webp?v=2');
+      layer.setAttribute('href','elf-pet/wardrobe/'+toy+'/'+poses+'.webp?v=5');
       pose.append(layer);
     }
   }
@@ -39,7 +50,8 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     const image=new Image();
     const sheet={image,ready:false};
     const revision=style?'?v=gesture4':motion==='wake'?'?v=20261207-yawn-sleeve':'';
-    image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+motion+'-cycle.webp'+revision;
+    const file=motion==='seated'?'seated-toy.webp':motion+'-cycle.webp';
+    image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+(motion==='wake'?revision:'?v=steady5');
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
       // The seated pose stays visible if this sheet cannot load.
@@ -97,7 +109,8 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
           paintedFrame=-1;
         }
         const sheet=requested && sheetFor(requested,skin==='Toymaker'?'':skin);
-        const motion=requested && sheet.ready && overlays.every(style=>sheetFor(requested,style).ready)?requested:'';
+        const toyMotion=requested==='wake'?'wake':'seated';
+        const motion=requested && sheet.ready && overlays.every(style=>sheetFor(toyMotion,style).ready)?requested:'';
         if(motion!==activeCycle){
           // Each motion frame already contains its complete face. Clear any idle expression before switching layers.
           opacity=0;setPart(expression,'opacity','0');
@@ -126,11 +139,19 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
           if(frame!==paintedFrame){
             // Commit a complete bitmap before taking the seated artwork off screen.
             context.globalCompositeOperation='copy';
-            context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,362,0,0,362,362);
+            // The seated motions share the first frame's lap, including the train
+            // and fingers. Sampling it once per pose avoids shimmer from compression.
+            const movingHeight=motion==='wake'?362:203;
+            context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,movingHeight,0,0,362,movingHeight);
             context.globalCompositeOperation='source-over';
+            if(movingHeight<362){
+              const lapHeight=362-movingHeight;
+              context.drawImage(sheet.image,0,movingHeight,362,lapHeight,0,movingHeight,362,lapHeight);
+            }
             for(const style of overlays){
-              const layer=sheetFor(motion,style).image;
-              context.drawImage(layer,(frame%8)*175,Math.floor(frame/8)*166,175,166,115,145,175,166);
+              const layer=sheetFor(toyMotion,style).image;
+              if(toyMotion==='seated')context.drawImage(layer,115,145);
+              else context.drawImage(layer,(frame%8)*175,Math.floor(frame/8)*166,175,166,115,145,175,166);
             }
             paintedFrame=frame;
             cycle.setAttribute('display','inline');
@@ -142,7 +163,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         // Sleep and yawn are complete painted poses, including the head and hands.
         const fullPose=v.sleeping || (v.yawn && wakingFromSleep)?10:0;
         if(fullPose)setPart(restingArt,'viewBox','0 0 362 362');
-        setPart(basePose,'href',fullPose?'#resting-art':'#rest-art');
+        setPart(basePose,'href',fullPose?'#resting-art':skin==='shelf-elf'&&lift>.015?'#shelf-wave-base':'#rest-art');
         setPart(awakeDetails,'display',fullPose?'none':'inline');
         if(fullPose){speechTime=0;opacity=0;setPart(expression,'opacity',0);return;}
         let target=0, next=face;
