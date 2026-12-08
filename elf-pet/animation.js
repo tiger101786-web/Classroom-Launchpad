@@ -16,13 +16,13 @@ function updateElfPoseLayers(host,skin,toy){
     if(toy==='train')prop.removeAttribute('href');
     else prop.setAttribute('href','elf-pet/wardrobe/'+toy+'/wave-release.webp');
   }
-  for(const id of ['rest-art','released-art','resting-art']){
+  for(const id of ['rest-art','released-art','resting-art','expression']){
     const pose=host.querySelector('#'+id), original=pose.querySelector('image');
     for(const layer of pose.querySelectorAll('.elf-costume-layer'))layer.remove();
     const poses=id==='resting-art'?'resting-poses':'workshop-poses';
     original.removeAttribute('data-pet-href');
-    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':'?v=gesture4'));
-    if(toy!=='train'){
+    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':'?v=uniform8'));
+    if(toy!=='train' && id!=='expression'){
       const layer=document.createElementNS(pose.namespaceURI,'image');
       layer.setAttribute('class','elf-costume-layer');
       layer.setAttribute('width',original.getAttribute('width'));
@@ -49,9 +49,10 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     if(sheets.has(key))return sheets.get(key);
     const image=new Image();
     const sheet={image,ready:false};
-    const revision=style?'?v=gesture4':motion==='wake'?'?v=20261207-yawn-sleeve':'';
     const file=motion==='seated'?'seated-toy.webp':motion+'-cycle.webp';
-    image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+(motion==='dance'?(style==='nutcracker'?'?v=guard7':'?v=body-beat6'):motion==='wake'?revision:'?v=steady5');
+    const updated=motion==='dance'||motion==='sway'||style==='nutcracker';
+    const revision=updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
+    image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+revision;
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
       // The seated pose stays visible if this sheet cannot load.
@@ -122,7 +123,8 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
           }
         }
         if(motion){
-          const period=dancing?1.2:1.4;
+          const dancePeriod=skin==='nutcracker'?1.0:1.2;
+          const period=dancing?dancePeriod:1.4;
           const duration=motion==='wake'?wakeDuration:motion==='inspect'?2.4:2.8;
           const t=motion==='dance'?cycleTime:duration*Math.max(0,v.elapsed-startElapsed)/Math.max(.016,duration-startElapsed);
           let frame=motion==='inspect'
@@ -141,10 +143,11 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
             context.globalCompositeOperation='copy';
             // The seated motions share the first frame's lap, including the train
             // and fingers. Sampling it once per pose avoids shimmer from compression.
-            const movingHeight=motion==='wake'?362:motion==='dance'?251:203;
+            const movingArms=motion==='dance'||motion==='sway';
+            const movingHeight=motion==='wake'?362:movingArms?251:203;
             context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,movingHeight,0,0,362,movingHeight);
             context.globalCompositeOperation='source-over';
-            if(motion==='dance'){
+            if(movingArms){
               // Keep the painted train fixed between the moving sleeves. This
               // region is fully inside the artwork's stationary lap mask.
               context.drawImage(sheet.image,140,203,140,48,140,203,140,48);
