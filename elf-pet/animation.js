@@ -50,8 +50,8 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     const image=new Image();
     const sheet={image,ready:false};
     const file=motion==='seated'?'seated-toy.webp':motion+'-cycle.webp';
-    const updated=motion==='dance'||motion==='sway'||style==='nutcracker';
-    const revision=updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
+    const updated=style==='nutcracker';
+    const revision=(motion==='dance'||motion==='sway')?'?v=chest9':updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
     image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+revision;
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
@@ -147,11 +147,6 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
             const movingHeight=motion==='wake'?362:movingArms?251:203;
             context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,movingHeight,0,0,362,movingHeight);
             context.globalCompositeOperation='source-over';
-            if(movingArms){
-              // Keep the painted train fixed between the moving sleeves. This
-              // region is fully inside the artwork's stationary lap mask.
-              context.drawImage(sheet.image,140,203,140,48,140,203,140,48);
-            }
             if(movingHeight<362){
               const lapHeight=362-movingHeight;
               context.drawImage(sheet.image,0,movingHeight,362,lapHeight,0,movingHeight,362,lapHeight);
