@@ -7,7 +7,8 @@
       nutcracker: 'Nutcracker',
       grinch: 'Grinch',
       'shelf-elf': 'Elf on the Shelf',
-      frosty: 'Frosty the Snowman'
+      frosty: 'Frosty the Snowman',
+      rudolph: 'Rudolph the Red-Nosed Reindeer'
     },
     platforms: {workshop: 'Santa’s Workshop', 'candy-cane': 'Candy Cane', gingerbread: 'Gingerbread Bakery'},
     toys: {train: 'Wooden Train', drum: 'Parade Drum', 'music-box': 'Starlight Music Box'}
