@@ -1,3 +1,6 @@
+// Additional painted space above Pip keeps the full Rudolph antlers in frame.
+const elfHeadroom = skin => skin === 'rudolph' ? 46 : 0;
+
 function updateElfPoseLayers(host,skin,toy){
   // The pose definitions are reused by the breathing, hand and expression layers.
   const key=skin+'/'+toy;
@@ -5,6 +8,15 @@ function updateElfPoseLayers(host,skin,toy){
   host.dataset.poseWardrobe=key;
   const skinRoot=skin==='Toymaker'?'elf-pet/':'elf-pet/wardrobe/'+skin+'/';
   const shelf=skin==='shelf-elf';
+  const pad=elfHeadroom(skin), height=362+pad;
+  host.querySelector('#cel').setAttribute('overflow',pad?'visible':'hidden');
+  const clip=host.querySelector('#pip-upper-clip rect');
+  clip.setAttribute('y',-pad);
+  clip.setAttribute('height',194+pad);
+  const cycle=host.querySelector('#seated-cycle'), canvas=cycle.querySelector('canvas');
+  cycle.setAttribute('y',-pad);
+  cycle.setAttribute('height',height);
+  if(canvas.height!==height)canvas.height=height;
   const cuff=host.querySelector('#wave-cuff-art');
   cuff.setAttribute('href',skinRoot+'wave-cuff.webp?v=5');
   if(shelf)cuff.removeAttribute('clip-path');
@@ -20,13 +32,22 @@ function updateElfPoseLayers(host,skin,toy){
     const pose=host.querySelector('#'+id), original=pose.querySelector('image');
     for(const layer of pose.querySelectorAll('.elf-costume-layer'))layer.remove();
     const poses=id==='resting-art'?'resting-poses':'workshop-poses';
+    const rows=id==='resting-art'?1:3;
+    const column=id==='released-art'?362:0;
+    const row=id==='expression'?Math.round(Number(pose.getAttribute('viewBox').split(' ')[1])/Number(pose.getAttribute('height'))):0;
+    const left=id==='expression'?pose.getAttribute('viewBox').split(' ')[0]:column;
+    pose.setAttribute('y',-pad);
+    pose.setAttribute('height',height);
+    pose.setAttribute('viewBox',[left,row*height,362,height].join(' '));
+    original.setAttribute('height',rows*height);
     original.removeAttribute('data-pet-href');
-    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':skin==='frosty'?'?v=hood1':'?v=uniform8'));
+    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':pad?'?v=plush3':skin==='frosty'?'?v=hood1':'?v=uniform8'));
     if(toy!=='train' && id!=='expression'){
       const layer=document.createElementNS(pose.namespaceURI,'image');
       layer.setAttribute('class','elf-costume-layer');
       layer.setAttribute('width',original.getAttribute('width'));
-      layer.setAttribute('height',original.getAttribute('height'));
+      layer.setAttribute('height',rows*362);
+      layer.setAttribute('y',pad);
       layer.setAttribute('href','elf-pet/wardrobe/'+toy+'/'+poses+'.webp?v=5');
       pose.append(layer);
     }
@@ -51,7 +72,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     const sheet={image,ready:false};
     const file=motion==='seated'?'seated-toy.webp':motion+'-cycle.webp';
     const updated=style==='nutcracker';
-    const revision=style==='frosty'?'?v=hood1':(motion==='dance'||motion==='sway')?'?v=chest9':updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
+    const revision=style==='rudolph'?'?v=plush3':style==='frosty'?'?v=hood1':(motion==='dance'||motion==='sway')?'?v=chest9':updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
     image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+revision;
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
@@ -99,6 +120,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         else if(!v.yawn)wakingFromSleep=false;
         const requested=v.yawn?'wake':dancing?'dance':swaying?'sway':v.action==='inspect'?'inspect':'';
         const skin=stage.dataset.elfSkin||'Toymaker', toy=stage.dataset.elfToy||'train';
+        const pad=elfHeadroom(skin), height=362+pad;
         const nextWardrobe=skin+'/'+toy;
         if(nextWardrobe!==wardrobeKey){
           wardrobeKey=nextWardrobe;
@@ -145,16 +167,16 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
             // and fingers. Sampling it once per pose avoids shimmer from compression.
             const movingArms=motion==='dance'||motion==='sway';
             const movingHeight=motion==='wake'?362:movingArms?251:203;
-            context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*362,362,movingHeight,0,0,362,movingHeight);
+            context.drawImage(sheet.image,(frame%8)*362,Math.floor(frame/8)*height,362,movingHeight+pad,0,0,362,movingHeight+pad);
             context.globalCompositeOperation='source-over';
             if(movingHeight<362){
               const lapHeight=362-movingHeight;
-              context.drawImage(sheet.image,0,movingHeight,362,lapHeight,0,movingHeight,362,lapHeight);
+              context.drawImage(sheet.image,0,movingHeight+pad,362,lapHeight,0,movingHeight+pad,362,lapHeight);
             }
             for(const style of overlays){
               const layer=sheetFor(toyMotion,style).image;
-              if(toyMotion==='seated')context.drawImage(layer,115,145);
-              else context.drawImage(layer,(frame%8)*175,Math.floor(frame/8)*166,175,166,115,145,175,166);
+              if(toyMotion==='seated')context.drawImage(layer,115,145+pad);
+              else context.drawImage(layer,(frame%8)*175,Math.floor(frame/8)*166,175,166,115,145+pad,175,166);
             }
             paintedFrame=frame;
             cycle.setAttribute('display','inline');
@@ -165,7 +187,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         if(motion){speechTime=0;return;}
         // Sleep and yawn are complete painted poses, including the head and hands.
         const fullPose=v.sleeping || (v.yawn && wakingFromSleep)?10:0;
-        if(fullPose)setPart(restingArt,'viewBox','0 0 362 362');
+        if(fullPose)setPart(restingArt,'viewBox','0 0 362 '+height);
         setPart(basePose,'href',fullPose?'#resting-art':skin==='shelf-elf'&&lift>.015?'#shelf-wave-base':'#rest-art');
         setPart(awakeDetails,'display',fullPose?'none':'inline');
         if(fullPose){speechTime=0;opacity=0;setPart(expression,'opacity',0);return;}
@@ -181,7 +203,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
         else if(!duration && v.smile>.01){next=5;target=v.smile;}
         else if(!duration && v.close>.01){next=4;target=v.close;}
         if(next!==face&&opacity>.05)target=0;
-        else if(next!==face){face=next;setPart(expression,'viewBox',[(face%4)*362,Math.floor(face/4)*362,362,362].join(' '));}
+        else if(next!==face){face=next;setPart(expression,'viewBox',[(face%4)*362,Math.floor(face/4)*height,362,height].join(' '));}
         opacity+=(target-opacity)*(1-Math.exp(-dt*28));
         setPart(expression,'opacity',opacity<.008?0:opacity);
       },getState:()=>({lift,wristTurn}),destroy(){}
