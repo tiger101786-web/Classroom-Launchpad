@@ -1256,6 +1256,7 @@ function normalizeApprovedStudents(entries) {
       profileFrame: cleanProfileFrame(source.profileFrame),
       profileBanner: cleanProfileBanner(source.profileBanner),
       nameStyle: profileNameStyles.normalize(source.nameStyle),
+      homeBackground: source.homeBackground || null,
       homeScene: cleanHomeScene(source.homeScene),
       homeShelf: collectibleShelf.clean(source.homeShelf),
       homeShelfRight: collectibleShelf.clean(source.homeShelfRight),
@@ -1303,6 +1304,7 @@ function publicApprovedStudents(entries) {
     name: student.name,
     grade: student.grade,
     registered: Boolean(student.passwordHash),
+    hasHomeBackground: Boolean(student.homeBackground),
     activationReady: Boolean(student.activationHash),
     activationIssuedAt: student.activationIssuedAt,
     teacherTestAccount: student.email === teacherTestStudentEmail
@@ -1692,6 +1694,7 @@ function writeDb(db) {
     teacherProfileFrame: cleanProfileFrame(db.teacherProfileFrame),
     teacherNameStyle: profileNameStyles.normalize(db.teacherNameStyle),
     teacherProfileBanner: cleanProfileBanner(db.teacherProfileBanner),
+    teacherHomeBackground: db.teacherHomeBackground || null,
     teacherHomeScene: cleanHomeScene(db.teacherHomeScene),
     teacherHomeShelf: collectibleShelf.clean(db.teacherHomeShelf),
     teacherHomeShelfRight: collectibleShelf.clean(db.teacherHomeShelfRight),
@@ -1838,6 +1841,7 @@ function publicSession(session, db = null) {
     profileFrame: profileFrameForSession(session, sourceDb),
     profileBanner: profileBannerForSession(session, sourceDb),
     nameStyle: nameStyleForSession(session, sourceDb),
+    homeBackground: (session.role === "teacher" ? sourceDb.teacherHomeBackground : studentFromRoster(sourceDb, session.email)?.homeBackground) || null,
     homeScene: homeSceneForSession(session, sourceDb),
     homeShelf: homeShelfForSession(session, sourceDb),
     homeShelfRight: homeShelfForSession(session, sourceDb, 'right')
@@ -2611,8 +2615,10 @@ async function handleApprovedStudentsApi(req, res, pathname) {
 
   if (req.method === "DELETE" && pathname.startsWith("/api/approved-students/")) {
     const email = normalizeEmail(decodeURIComponent(pathname.slice("/api/approved-students/".length)));
+    const previousBackground = studentFromRoster(db,email)?.homeBackground;
     db.approvedStudents = normalizeApprovedStudents(db.approvedStudents).filter(student => student.email !== email);
     writeDb(db);
+    if (previousBackground) await fs.promises.unlink(path.join(profileAvatarDir,`home-${studentAuthorKey({email})}-${previousBackground.version}.jpg`)).catch(()=>{});
     sendJson(res, 200, { ok: true, students: publicApprovedStudents(db.approvedStudents) });
     return true;
   }
@@ -4135,6 +4141,82 @@ async function handleApi(req, res, pathname) {
       "X-Content-Type-Options": "nosniff"
     });
     fs.createReadStream(avatarPath).pipe(res);
+    return true;
+  }
+
+  if (pathname === "/api/home-background/student-reset" && req.method === "POST") {
+    if (!requireSameOrigin(req,res) || !requireRole(req,res,["teacher"])) return true;
+    try {
+      const {email} = await readBody(req);
+      const db = readDb(), student = studentFromRoster(db,email);
+      if (!student) throw Error("Student account unavailable.");
+      const previous = student.homeBackground;
+      student.homeBackground = null;
+      writeDb(db);
+      if (previous) await fs.promises.unlink(path.join(profileAvatarDir,`home-${studentAuthorKey(student)}-${previous.version}.jpg`)).catch(()=>{});
+      sendJson(res,200,{students:publicApprovedStudents(db.approvedStudents)});
+    } catch (error) { sendJson(res,400,{error:error.message}); }
+    return true;
+  }
+  if (pathname === "/api/home-background" || pathname.startsWith("/api/home-background/image/")) {
+    if (!requireSameOrigin(req, res)) return true;
+    const user = requireRole(req, res, ["student", "teacher"]);
+    if (!user) return true;
+    const teacher = user.role === "teacher";
+    const key = teacher ? "teacherHomeBackground" : "homeBackground";
+    const owner = teacher ? teacherAuthorKey : studentAuthorKey(user);
+    const account = db => teacher ? db : studentFromRoster(db, user.email);
+    const filename = version => path.join(profileAvatarDir, `home-${owner}-${version}.jpg`);
+    const current = account(readDbSnapshot())?.[key];
+    if (req.method === "GET" && current && pathname === "/api/home-background/image/" + current.version) {
+      const stream = fs.createReadStream(filename(current.version));
+      stream.on("open", () => {
+        res.writeHead(200, {"Content-Type":"image/jpeg","Cache-Control":"private, no-cache","X-Content-Type-Options":"nosniff"});
+        stream.pipe(res);
+      });
+      stream.on("error", () => res.headersSent ? res.destroy() : sendJson(res,404,{error:"Photo unavailable."}));
+      return true;
+    }
+    if (pathname !== "/api/home-background" || req.method !== "POST") {
+      sendJson(res, 404, {error:"Photo unavailable."}); return true;
+    }
+    let pendingFile;
+    try {
+      const body = await readBody(req);
+      let next = null;
+      if (!body.restore) {
+        const {fit, x, y, zoom} = body;
+        if (!["cover","contain"].includes(fit) || ![x,y,zoom].every(Number.isFinite) ||
+            x<0 || x>100 || y<0 || y>100 || zoom<1 || zoom>3) throw Error("Choose a valid photo position.");
+        let version = current?.version;
+        if (body.photo) {
+          if (typeof body.photo !== "string" || body.photo.length > 1800000 || !body.photo.startsWith("data:image/jpeg;base64,")) throw Error("Choose a smaller photo.");
+          const sharp = require("sharp");
+          const photo = sharp(Buffer.from(body.photo.slice(23),"base64"),{limitInputPixels:6000000});
+          if ((await photo.metadata()).format !== "jpeg") throw Error("Choose a valid photo.");
+          const bytes = await photo.rotate().resize({width:1600,height:1600,fit:"inside",withoutEnlargement:true}).jpeg({quality:86}).toBuffer();
+          version = crypto.randomUUID();
+          pendingFile = filename(version);
+          await fs.promises.writeFile(pendingFile,bytes,{flag:"wx"});
+        }
+        if (!version) throw Error("Choose a photo first.");
+        next = {version,fit,x,y,zoom};
+      }
+      const db = readDb(), record = account(db);
+      if (!record) throw Error("Account unavailable.");
+      const previous = record[key];
+      if ((previous?.version || null) !== body.previousVersion) {
+        throw Error("Your background changed on another device. Reload and try again.");
+      }
+      record[key] = next;
+      writeDb(db);
+      pendingFile = null;
+      if (previous && previous.version !== next?.version) fs.promises.unlink(filename(previous.version)).catch(()=>{});
+      sendJson(res,200,{background:next});
+    } catch (error) {
+      if (pendingFile) await fs.promises.unlink(pendingFile).catch(()=>{});
+      sendJson(res,400,{error:error.message || "Could not save this background."});
+    }
     return true;
   }
 

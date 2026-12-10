@@ -2007,6 +2007,7 @@ async function loadSharedState(shouldRender = true) {
   const beforeWithoutTimer = sharedSnapshot(false);
   const beforeWithoutActivity = sharedSnapshot(false, false);
   const beforeAuth = JSON.stringify(authSession);
+  const beforeBackground = JSON.stringify(authSession.homeBackground || null);
   const beforePostingBlocked = postingBlocked;
   activeSharedStateRequest?.abort();
   const request = new AbortController();
@@ -2066,7 +2067,8 @@ async function loadSharedState(shouldRender = true) {
     store.saveDailyLaunch(dailyLaunch);
     store.saveClassTimer(classTimer);
     store.saveRandomActivitySettings(randomActivitySettings);
-    if (shouldRender && before !== sharedSnapshot() && !isEditingForm()) {
+    const backgroundChanged = screen.name === "home" && beforeBackground !== JSON.stringify(authSession.homeBackground || null);
+    if (shouldRender && (before !== sharedSnapshot() || backgroundChanged) && !isEditingForm()) {
       const timerOnly = beforeWithoutTimer === sharedSnapshot(false)
         && beforeAuth === JSON.stringify(authSession)
         && beforePostingBlocked === postingBlocked;
@@ -2528,6 +2530,7 @@ function renderAuthButton() {
           </div>
           <div class="header-account-links">
             <button type="button" data-action="openMyProfile"><span aria-hidden="true">&#9673;</span>My Profile</button>
+            ${sharedBackend.enabled && screen.name === "home" ? '<button type="button" data-action="homeBackground"><span aria-hidden="true">▧</span>Change background</button>' : ""}
             <button type="button" data-companion-open><span aria-hidden="true">&#9733;</span>My Pet</button>
             <button type="button" data-action="collectibleShelf" data-shelf-side="left"><span aria-hidden="true">&#9881;</span>Customize left shelf</button>
             <button type="button" data-action="collectibleShelf" data-shelf-side="right"><span aria-hidden="true">&#9881;</span>Customize right shelf</button>
@@ -2688,6 +2691,7 @@ function renderHome() {
         renderHomeHeaderControls()
       )}
       <img class="hero-static-art${christmasLights ? ' hero-christmas-colt' : ''}" src="${christmasLights ? 'assets/hero-colt-christmas.webp' : 'assets/hero-colt-static.jpg?v=20261031-v1'}" alt="" aria-hidden="true" fetchpriority="high" decoding="async" width="1536" height="1024">
+      ${window.HomeBackground.art(authSession.homeBackground)}
       <div class="home-display-row">
         <div class="home-shelf-position" data-shelf-position="left">${homeSceneSessionReady ? window.CollectibleShelf.render(authSession, 'left') : ""}</div>
         ${window.LaunchpadScenes.render(authSession, homeProfileVideo, homeSceneSessionReady)}
@@ -10223,6 +10227,7 @@ function renderApprovedStudentManager() {
               <div class="actions">
                 <button class="primary-btn" data-action="manageStudentPassword" data-email="${escapeHtml(student.email)}">${student.registered ? "Change Password" : "Set Password"}</button>
                 <button class="outline-btn" data-action="resetStudentCode" data-email="${escapeHtml(student.email)}">${student.registered ? "Create Reset Code" : "New Code"}</button>
+                ${student.hasHomeBackground ? `<button class="outline-btn" data-action="resetStudentBackground" data-email="${escapeHtml(student.email)}">Restore school background</button>` : ""}
                 ${student.teacherTestAccount ? "" : `<button class="danger-btn" data-action="removeApprovedStudent" data-email="${escapeHtml(student.email)}">Remove</button>`}
               </div>
               ${teacherPasswordStudentEmail === student.email ? `
@@ -13446,6 +13451,17 @@ app.addEventListener("click", async event => {
     });
     return;
   }
+  if (action === "homeBackground") {
+    target.closest("details").open = false;
+    const session = authSession;
+    window.HomeBackground.edit(document.querySelector("#home-top"), session.homeBackground, background => {
+      if (session.role === authSession.role && session.email === authSession.email) {
+        authSession.homeBackground = background;
+        render();
+      }
+    });
+    return;
+  }
   if (action === "openMyProfile") { openMyProfile(); return; }
   if (action === "account") {
     accountPasswordMessage = "";
@@ -13799,6 +13815,16 @@ app.addEventListener("click", async event => {
     } catch (error) {
       authMessage = error.message;
     }
+  }
+  if (action === "resetStudentBackground") {
+    const email = target.dataset.email;
+    if (!window.confirm("Restore the school background for " + email + "?")) return;
+    try {
+      const result = await sharedBackend.request("/api/home-background/student-reset", {method:"POST",body:JSON.stringify({email})});
+      approvedStudents = result.students;
+    } catch (error) {authMessage = error.message;}
+    render();
+    return;
   }
   if (action === "resetStudentCode") {
     try {

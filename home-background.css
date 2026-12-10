@@ -1,0 +1,26 @@
+#home-top > .home-photo {
+  position:absolute; inset:0 0 0 auto; width:76%; height:100%; overflow:hidden; z-index:0; pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 45%),linear-gradient(180deg,transparent 6%,#000 22%,#000 70%,transparent);
+  mask-composite:intersect;
+}
+#home-top:has(> .home-photo) > .hero-static-art {visibility:hidden}
+#home-top:has(> .home-photo)::after {background:linear-gradient(90deg,var(--white),transparent 72%);pointer-events:none}
+.home-photo img {position:absolute;display:block;max-width:none;max-height:none;}
+.home-photo-fill {width:100%;height:100%;object-fit:cover;filter:blur(16px) brightness(.58);transform:scale(1.08)}
+.home-photo-main {width:calc(100% * var(--photo-zoom));height:calc(100% * var(--photo-zoom));left:var(--photo-x);top:var(--photo-y);
+  transform:translate(calc(-1 * var(--photo-x)),calc(-1 * var(--photo-y)));object-fit:var(--photo-fit);object-position:var(--photo-x) var(--photo-y)}
+#home-top > .home-photo-drag {position:absolute;inset:0;z-index:8;cursor:grab;touch-action:none}
+#home-top > .home-photo-drag:active {cursor:grabbing}
+.home-photo-editor[open] {position:fixed;z-index:9999;inset:auto 0 max(10px,env(safe-area-inset-bottom));margin:auto;width:min(560px,calc(100% - 20px));
+  box-sizing:border-box;max-height:45dvh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--white);color:var(--ink);padding:14px 18px;box-shadow:0 8px 36px #0005}
+.home-photo-editor h2 {font-size:1.1rem;margin:0 0 10px}
+.home-photo-editor fieldset,.home-photo-editor footer {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0;margin:0;border:0}
+.home-photo-editor footer {justify-content:flex-end}
+.home-photo-editor button,.home-photo-file,.home-photo-editor select {background:var(--white);color:inherit;border:1px solid var(--border);border-radius:7px;padding:7px 10px;cursor:pointer;font:inherit}
+.home-photo-editor .primary-btn,.home-photo-file {background:var(--blue);color:#fff}
+.home-photo-file {position:relative;overflow:hidden}
+.home-photo-file input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.home-photo-file:focus-within {outline:2px solid currentColor;outline-offset:2px}
+.home-photo-editor input[type=range]{width:84px;vertical-align:middle}
+.home-photo-editor p {margin:8px 0;font-size:.9rem}
+@media(max-width:720px){#home-top > .home-photo{width:100%}}
