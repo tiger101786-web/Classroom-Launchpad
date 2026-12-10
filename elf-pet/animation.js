@@ -1,5 +1,5 @@
-// Additional painted space above Pip keeps the full Rudolph antlers in frame.
-const elfHeadroom = skin => skin === 'rudolph' ? 46 : 0;
+// Additional painted space above Pip keeps tall costume headpieces in frame.
+const elfHeadroom = skin => (skin === 'rudolph' || skin === 'frosty') ? 46 : 0;
 
 function updateElfPoseLayers(host,skin,toy){
   // The pose definitions are reused by the breathing, hand and expression layers.
@@ -41,7 +41,7 @@ function updateElfPoseLayers(host,skin,toy){
     pose.setAttribute('viewBox',[left,row*height,362,height].join(' '));
     original.setAttribute('height',rows*height);
     original.removeAttribute('data-pet-href');
-    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':pad?'?v=plush3':skin==='frosty'?'?v=frosty-fit3':'?v=uniform8'));
+    original.setAttribute('href',skinRoot+poses+'.webp'+(skin==='Toymaker'?'':skin==='rudolph'?'?v=plush3':skin==='frosty'?'?v=frosty-face4':'?v=uniform8'));
     if(toy!=='train' && id!=='expression'){
       const layer=document.createElementNS(pose.namespaceURI,'image');
       layer.setAttribute('class','elf-costume-layer');
@@ -72,7 +72,7 @@ async function mountElfRig(stage, assetRoot="elf-pet/"){
     const sheet={image,ready:false};
     const file=motion==='seated'?'seated-toy.webp':motion+'-cycle.webp';
     const updated=style==='nutcracker';
-    const revision=style==='rudolph'?'?v=plush3':style==='frosty'?'?v=frosty-fit3':(motion==='dance'||motion==='sway')?'?v=chest9':updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
+    const revision=style==='rudolph'?'?v=plush3':style==='frosty'?'?v=frosty-face4':(motion==='dance'||motion==='sway')?'?v=chest9':updated?'?v=jointed8':motion!=='wake'?'?v=steady5':style?'?v=gesture4':'?v=20261207-yawn-sleeve';
     image.src=assetRoot+(style?'wardrobe/'+style+'/':'')+file+revision;
     sheets.set(key,sheet);
     image.decode().then(()=>{sheet.ready=true;}).catch(()=>{
