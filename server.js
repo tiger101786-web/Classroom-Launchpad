@@ -4185,7 +4185,8 @@ async function handleApi(req, res, pathname) {
       const body = await readBody(req);
       let next = null;
       if (!body.restore) {
-        const {fit, x, y, zoom} = body;
+        const {fit, x, y, zoom, panX=0, panY=0} = body;
+        if (![panX,panY].every(n=>Number.isFinite(n) && Math.abs(n)<=50)) throw Error("Choose a valid photo position.");
         if (!["cover","contain"].includes(fit) || ![x,y,zoom].every(Number.isFinite) ||
             x<0 || x>100 || y<0 || y>100 || zoom<1 || zoom>3) throw Error("Choose a valid photo position.");
         let version = current?.version;
@@ -4200,7 +4201,7 @@ async function handleApi(req, res, pathname) {
           await fs.promises.writeFile(pendingFile,bytes,{flag:"wx"});
         }
         if (!version) throw Error("Choose a photo first.");
-        next = {version,fit,x,y,zoom};
+        next = {version,fit,x,y,zoom,panX,panY};
       }
       const db = readDb(), record = account(db);
       if (!record) throw Error("Account unavailable.");

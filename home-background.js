@@ -1,16 +1,17 @@
 (() => {
-  const defaults = {fit:'cover', x:50, y:37, zoom:1};
+  const defaults = {fit:'cover', x:50, y:37, panX:0, panY:0, zoom:1};
   const clamp = (n, min, max) => Math.max(min, Math.min(max,n));
   const url = value => '/api/home-background/image/' + encodeURIComponent(value.version);
   function settings(value) {
     return {
       x:clamp(Number(value.x) || 0,0,100), y:clamp(Number(value.y) || 0,0,100),
+      panX:clamp(Number(value.panX) || 0,-50,50), panY:clamp(Number(value.panY) || 0,-50,50),
       zoom:clamp(Number(value.zoom) || 1,1,3), fit:value.fit === 'contain' ? 'contain' : 'cover'
     };
   }
   function position(value) {
-    const {x,y,zoom,fit} = settings(value);
-    return `--photo-x:${x}%;--photo-y:${y}%;--photo-zoom:${zoom};--photo-fit:${fit}`;
+    const {x,y,panX,panY,zoom,fit} = settings(value);
+    return `--photo-x:${x}%;--photo-y:${y}%;--pan-x:${panX}%;--pan-y:${panY}%;--photo-zoom:${zoom};--photo-fit:${fit}`;
   }
   function art(value) {
     if (!value || !/^[a-f0-9-]{36}$/.test(value.version)) return '';
@@ -125,25 +126,37 @@
     get('restore').onclick=()=>{restore=true;paint('School background preview. Save to apply it.');};
     get('cancel').onclick=()=>close();
     let drag;
-    surface.onpointerdown=e=>{
-      if (busy || !main.naturalWidth || e.button!==0) return;
+    function framing(){
       const {width,height}=layer.getBoundingClientRect();
       const scale=(draft.fit==='contain'?Math.min:Math.max)(width/main.naturalWidth,height/main.naturalHeight)*draft.zoom;
-      drag={id:e.pointerId,left:e.clientX,top:e.clientY,x:draft.x,y:draft.y,dx:width-main.naturalWidth*scale,dy:height-main.naturalHeight*scale};
+      return {...draft,width,height,dx:width-main.naturalWidth*scale,dy:height-main.naturalHeight*scale};
+    }
+    function axisMove(size,gap,anchor,pan,delta){
+      const offset=(gap*anchor+size*pan)/100+delta;
+      const next=Math.abs(gap)>1 ? clamp(100*offset/gap,0,100) : anchor;
+      return [next,clamp((100*offset-gap*next)/size,-50,50)];
+    }
+    function move(start,dx,dy){
+      [draft.x,draft.panX]=axisMove(start.width,start.dx,start.x,start.panX,dx);
+      [draft.y,draft.panY]=axisMove(start.height,start.dy,start.y,start.panY,dy);
+      layer.style.cssText=position(draft);
+    }
+    surface.onpointerdown=e=>{
+      if (busy || !main.naturalWidth || e.button!==0) return;
+      drag={...framing(),id:e.pointerId,left:e.clientX,top:e.clientY};
       surface.setPointerCapture(e.pointerId);
     };
     surface.onpointermove=e=>{
       if (!drag || e.pointerId!==drag.id) return;
-      if(Math.abs(drag.dx)>1) draft.x=clamp(drag.x+100*(e.clientX-drag.left)/drag.dx,0,100);
-      if(Math.abs(drag.dy)>1) draft.y=clamp(drag.y+100*(e.clientY-drag.top)/drag.dy,0,100);
-      layer.style.cssText=position(draft);
+      move(drag,e.clientX-drag.left,e.clientY-drag.top);
     };
     surface.onlostpointercapture=()=>{drag=null;};
     surface.onkeydown=e=>{
       const delta={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
-      if(!delta || busy)return;
-      e.preventDefault();draft.x=clamp(draft.x+delta[0],0,100);draft.y=clamp(draft.y+delta[1],0,100);
-      layer.style.cssText=position(draft);
+      if(!delta || busy || !main.naturalWidth)return;
+      e.preventDefault();
+      const start=framing();
+      move(start,delta[0]*start.width/100,delta[1]*start.height/100);
     };
     get('save').onclick=async()=>{
       if(busy)return;
