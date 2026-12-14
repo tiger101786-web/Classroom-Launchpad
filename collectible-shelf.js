@@ -182,7 +182,7 @@
   rows.push(['Anime', ["madoka-sayaka","Madoka Magica • Sayaka Miki Statue"], ["madoka-mami","Madoka Magica • Mami Tomoe Statue"], ["madoka-madoka","Madoka Magica • Madoka Kaname Statue"], ["madoka-homura","Madoka Magica • Homura Akemi Statue"], ["madoka-kyoko","Madoka Magica • Kyoko Sakura Statue"], ["madoka-kyubey","Madoka Magica • Kyubey Statue"]]);
   rows.push(['Pokémon', ["pokemon-caterpie-statue","Caterpie Statue"], ["pokemon-charmeleon-statue","Charmeleon Statue"], ["pokemon-venusaur-statue","Venusaur Statue"], ["pokemon-wartortle-statue","Wartortle Statue"], ["pokemon-ivysaur-statue","Ivysaur Statue"]]);
   rows.push(['Squishy Toys', ['squishy-aqua-waves','Aqua Waves Squishy Dumpling'], ['squishy-peach-hearts','Peach Hearts Squishy Dumpling'], ['squishy-cherry-dots','Cherry Red Polka Dots Squishy Dumpling'], ['squishy-tangerine-swirl','Tangerine Swirl Squishy Dumpling']]);
-  rows.push(['Music', ['music-ariana-grande-bust','Ariana Grande Pink Microphone Bust']]);
+  rows.push(['Music', ['music-ariana-grande-bust','Ariana Grande Pink Microphone Bust'], ['music-olivia-rodrigo-bust','Olivia Rodrigo SOUR Bust']]);
   rows.push(['Cats', ['cat-calico-persian-bust','Calico Persian Cat Bust'], ['cat-tortoiseshell-bust','Tortoiseshell Cat Bust']]);
   rows.push(['Christmas', ['christmas-nutcracker','Christmas Nutcracker'], ['christmas-toy-engine','Christmas Toy Engine'], ['christmas-cookie-cottage','Gingerbread Cookie Cottage'], ['christmas-cocoa','Gingerbread Cocoa Mug']]);
   rows.push(['Christmas', ['christmas-reindeer-calf','Scarfed Reindeer Calf'], ['christmas-santa-sleigh','Santa’s Gift Sleigh'], ['christmas-rocking-horse','Clockwork Rocking Horse'], ['christmas-elf-box','Pop-up Christmas Elf']]);
@@ -223,6 +223,7 @@
     'christmas-cookie-cottage': {source:'assets/shelf-christmas-keepsakes.png',width:1254,height:1254,bounds:[83,660,491,562]},
     'christmas-cocoa': {source:'assets/shelf-christmas-keepsakes.png',width:1254,height:1254,bounds:[659,646,567,562]},
     "music-ariana-grande-bust": {"source":"assets/shelf-music-ariana-grande-bust.png","width":1408,"height":1408,"bounds":[246,36,948,1334],"displaySize":330,"displayWidth":240,"directImage":true},
+    "music-olivia-rodrigo-bust": {"source":"assets/shelf-music-olivia-rodrigo-bust.png","width":1408,"height":1408,"bounds":[287,25,861,1352],"displaySize":330,"displayWidth":240,"directImage":true},
     "cat-calico-persian-bust": {"source":"assets/shelf-cat-calico-persian-bust.png","width":1168,"height":1696,"bounds":[162,100,878,1500],"displaySize":330,"displayWidth":240,"directImage":true},
     "cat-tortoiseshell-bust": {"source":"assets/shelf-cat-tortoiseshell-bust.png","width":1632,"height":1216,"bounds":[424,4,804,1174],"displaySize":330,"displayWidth":240,"directImage":true},
     'pokemon-caterpie-statue': {"source":"assets/shelf-pokemon-caterpie-statue.png","width":1408,"height":1408,"bounds":[204,26,1033,1347],"displaySize":330,"displayWidth":280,"directImage":true},
