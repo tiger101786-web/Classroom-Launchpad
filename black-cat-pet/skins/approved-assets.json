@@ -82,5 +82,17 @@
   {
     "file": "skins/sphynx-forelegs.png",
     "sha256": "5974e9f0bd8a5cf737f1d54de22715df8ede03d98354171d1bcbb00b7c878404"
+  },
+  {
+    "file": "skins/cheese.png",
+    "sha256": "65047d5695b654ab0a583b74a4ff13ba1ed3e40a03f63a7ddb35f5c124c11f66"
+  },
+  {
+    "file": "skins/cheese-underlay.png",
+    "sha256": "6a2a29c77ff6e72b48e1da9255d7a7f8af5a5c38ef8ea2886d31e16f77a9612d"
+  },
+  {
+    "file": "skins/cheese-forelegs.png",
+    "sha256": "fd1dcd6881e3047f483110e6480c1b9fbfa7550ea4b3f7ee4d75b150e2d2ef84"
   }
 ]

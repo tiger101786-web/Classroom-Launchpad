@@ -17,6 +17,14 @@
     "happyInk": "#743b23",
     "lidInk": "#663c29"
   },
+  "Cheese Cat": {
+    "label": "Cheese Cat",
+    "art": "black-cat-pet/skins/cheese.png",
+    "underlay": "black-cat-pet/skins/cheese-underlay.png",
+    "forelegs": "black-cat-pet/skins/cheese-forelegs.png",
+    "happyInk": "#743b23",
+    "lidInk": "#663c29"
+  },
   "Silver Tabby": {
     "label": "Silver Tabby",
     "art": "black-cat-pet/skins/silver.png",
