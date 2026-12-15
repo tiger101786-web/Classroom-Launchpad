@@ -1920,3 +1920,30 @@ body[data-theme=night] .colt-radio-skin-menu.radio-gallery{color-scheme:dark}
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-player{background:linear-gradient(115deg,#1d3155f8,#101d38f5)!important;border-color:#cb9f56}
 
 .colt-radio-panel[data-radio-skin=bethlehem-starlight] .colt-radio-note::after {left:auto;right:0;transform:scaleX(-1)}
+
+/* Midnight Hi-Fi uses the receiver dial and copper driver in the same atlas. */
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-header {
+  background-size:100% 340%!important;
+}
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-heading-mark {
+  height:auto;aspect-ratio:1;border-radius:50%;transform:translateY(-8px);
+}
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-heading h2 {
+  font-family:'Segoe UI',sans-serif;font-weight:800;color:#ffefd5;letter-spacing:-.035em;
+}
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-filter.is-active {
+  background:linear-gradient(#ffd487,#e09339);color:#201505;border-color:#ffe1ac;
+}
+
+
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-stream-artwork {
+  background:#030304 url('assets/radio-gallery-thumbnails/midnight-hifi-colt.webp') center / contain no-repeat;
+}
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-filter.is-active .colt-radio-filter-icon {color:inherit}
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-note::before,
+.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-note::after {content:"\266a"}
+@media(max-width:420px) {
+  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-stations {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-filter {padding-inline:4px;font-size:12px;gap:4px}
+  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-header-actions {margin-right:6px}
+}

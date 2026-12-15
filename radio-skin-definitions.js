@@ -892,6 +892,27 @@
   },
   "swatch": "linear-gradient(135deg,#8c372d,#683e28,#eca653)"
 });
+  skins.push({
+  "id": "midnight-hifi",
+  "label": "Midnight Hi-Fi",
+  "layout": "genre",
+  "title": "plain",
+  "assets": [
+    "assets/radio-skins/illustrated/midnight-hifi.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/midnight-hifi.webp')",
+    "--genre-base": "#0b111c",
+    "--genre-edge": "#a58d70",
+    "--genre-accent": "#ffbc62",
+    "--genre-text": "#fff4df",
+    "--genre-material": "linear-gradient(155deg,#2c3949,#151e2b 55%,#0c131e)",
+    "--genre-band": "1254 / 320",
+    "--genre-band-position": "42%",
+    "--genre-portrait": "257%"
+  },
+  "swatch": "linear-gradient(135deg,#172334,#c77836,#0d141e)"
+});
   skins.forEach(skin => {
     Object.freeze(skin.assets);
     Object.freeze(skin.variables);
