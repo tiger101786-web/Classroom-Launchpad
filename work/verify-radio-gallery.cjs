@@ -115,6 +115,13 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
       assert.equal(await menu.locator('[data-radio-skin-choice]:not([hidden])').count(), 31);
       await checkAlphabetical();
       await menu.locator('[data-skin-category=all]').click();
+      await menu.locator('[data-skin-category=neutral]').click();
+      assert.deepEqual(await matchingCards.evaluateAll(cards => cards.map(card => card.dataset.radioSkinChoice)),
+        ['stereo-jukebox', 'midnight-hifi', 'stereo-amp', 'stereo-synth']);
+      await search.fill('synth');
+      assert.equal(await matchingCards.count(), 1);
+      await search.fill('');
+      await menu.locator('[data-skin-category=all]').click();
       await menu.locator('[data-radio-skin-choice=mariachi]').click();
       assert.equal(await panel.getAttribute('data-radio-skin'), 'mariachi');
       assert(!(await menu.isVisible()));

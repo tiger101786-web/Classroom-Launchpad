@@ -1,7 +1,7 @@
 (function () {
   'use strict';
-  const stylesheetURL = new URL('radio-skins.css?v=20261215-stereo', document.currentScript.src).href;
-  const definitionsURL = new URL('radio-skin-definitions.js?v=20261215-stereo', document.currentScript.src).href;
+  const stylesheetURL = new URL('radio-skins.css?v=20261215-neutral', document.currentScript.src).href;
+  const definitionsURL = new URL('radio-skin-definitions.js?v=20261215-neutral', document.currentScript.src).href;
   let definitionsLoad;
   function loadDefinitions() {
     if (window.coltRadioSkinDefinitions) return Promise.resolve();
@@ -55,10 +55,11 @@
     let category = 'all';
     function categoryFor(skin) {
       if (['sleigh-bell-social','harvest-supper','bethlehem-starlight'].includes(skin.id)) return 'holidays';
+      if (skin.id === 'midnight-hifi' || skin.id.startsWith('stereo-')) return 'neutral';
       if (fantasyIds.has(skin.id)) return 'fantasy';
       return skin.id === 'original' ? 'classic' : 'music';
     }
-    for (const [id, label] of [['all', 'All'], ['music', 'Music'], ['fantasy', 'Fantasy'], ['holidays', 'Holidays']]) {
+    for (const [id, label] of [['all', 'All'], ['music', 'Music'], ['fantasy', 'Fantasy'], ['holidays', 'Holidays'], ['neutral', 'Neutral']]) {
       const tab = document.createElement('button');
       tab.type = 'button'; tab.dataset.skinCategory = id;
       tab.setAttribute('aria-pressed', String(id === 'all'));
