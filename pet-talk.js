@@ -21,6 +21,7 @@ window.createPetTalk = function(read) {
     nyan:'assets/pet-studio/nyan-classic.png',
     elf:'elf-pet/portrait.webp',
     shepherd:'shepherd-pet/neutral.webp',
+    boston:'boston-pet/neutral.webp',
     blackcat:'black-cat-pet/black-cat.png',
     colt:'assets/pet-studio/colt-original.png',
     squishy:'assets/pet-studio/squishy-gold.png',
