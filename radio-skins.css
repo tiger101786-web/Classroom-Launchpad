@@ -1940,10 +1940,34 @@ body[data-theme=night] .colt-radio-skin-menu.radio-gallery{color-scheme:dark}
   background:#030304 url('assets/radio-gallery-thumbnails/midnight-hifi-colt.webp') center / contain no-repeat;
 }
 .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-filter.is-active .colt-radio-filter-icon {color:inherit}
-.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-note::before,
-.colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-note::after {content:"\266a"}
+.colt-radio-panel:is([data-radio-skin=midnight-hifi],[data-radio-skin^=stereo-]) .colt-radio-note::before,
+.colt-radio-panel:is([data-radio-skin=midnight-hifi],[data-radio-skin^=stereo-]) .colt-radio-note::after {content:"\266a"}
 @media(max-width:420px) {
-  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-stations {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-filter {padding-inline:4px;font-size:12px;gap:4px}
-  .colt-radio-panel[data-radio-skin=midnight-hifi] .colt-radio-header-actions {margin-right:6px}
+  .colt-radio-panel:is([data-radio-skin=midnight-hifi],[data-radio-skin^=stereo-]) .colt-radio-stations {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .colt-radio-panel:is([data-radio-skin=midnight-hifi],[data-radio-skin^=stereo-]) .colt-radio-filter {padding-inline:4px;font-size:12px;gap:4px}
+  .colt-radio-panel:is([data-radio-skin=midnight-hifi],[data-radio-skin^=stereo-]) .colt-radio-header-actions {margin-right:6px}
 }
+
+/* Instrument panels share the genre controls and use a music emblem in both artwork slots. */
+.colt-radio-panel[data-radio-skin^=stereo-] :is(.colt-radio-heading-mark,.colt-radio-stream-artwork) {
+  background:#080609 var(--stereo-emblem) center / contain no-repeat;
+}
+.colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-heading-mark {
+  width:clamp(56px,17vw,72px);flex-basis:clamp(56px,17vw,72px);height:auto;aspect-ratio:1;border-radius:50%;
+}
+.colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-heading {transform:translateY(-15px)}
+.colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-filter.is-active {
+  background:linear-gradient(#fff9,var(--genre-accent)),var(--genre-accent);color:var(--genre-base);
+}
+.colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-filter.is-active .colt-radio-filter-icon {color:inherit}
+.colt-radio-panel[data-radio-skin=stereo-jukebox] .colt-radio-heading h2 {
+  font-family:Georgia,serif;font-weight:900;font-style:italic;color:#ffefcd;text-shadow:1px 2px #bb1021,0 0 6px #f22;
+}
+.colt-radio-panel[data-radio-skin=stereo-synth] .colt-radio-heading h2 {
+  font-family:ColtRadioCyber,'Segoe UI',sans-serif;text-transform:uppercase;text-shadow:1px 2px #751994,0 0 8px #13b6fb;
+}
+.colt-radio-panel[data-radio-skin=stereo-amp] .colt-radio-heading h2 {
+  font-family:Georgia,serif;font-weight:900;color:#fff1bd;text-shadow:1px 2px #633012,0 2px 4px #000;
+}
+.colt-radio-panel[data-radio-skin=stereo-synth] .colt-radio-heading > div {transform:translateY(-30%)}
+.colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-note::after {transform:none}

@@ -913,6 +913,72 @@
   },
   "swatch": "linear-gradient(135deg,#172334,#c77836,#0d141e)"
 });
+  skins.push({
+  "id": "stereo-jukebox",
+  "label": "Cherry Jukebox",
+  "layout": "genre",
+  "title": "plain",
+  "assets": [
+    "assets/radio-skins/illustrated/stereo-jukebox.webp",
+    "assets/radio-gallery-thumbnails/stereo-jukebox-colt.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/stereo-jukebox.webp')",
+    "--stereo-emblem": "url('assets/radio-gallery-thumbnails/stereo-jukebox-colt.webp')",
+    "--genre-base": "#240309",
+    "--genre-edge": "#dd9980",
+    "--genre-accent": "#76faff",
+    "--genre-text": "#fff4da",
+    "--genre-material": "linear-gradient(155deg,#891425,#37050c 80%)",
+    "--genre-band": "400 / 102",
+    "--genre-band-position": "46%"
+  },
+  "swatch": "linear-gradient(135deg,#891425,#37050c,#76faff)"
+});
+  skins.push({
+  "id": "stereo-synth",
+  "label": "Synth Sunset",
+  "layout": "genre",
+  "title": "plain",
+  "assets": [
+    "assets/radio-skins/illustrated/stereo-synth.webp",
+    "assets/radio-gallery-thumbnails/stereo-synth-colt.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/stereo-synth.webp')",
+    "--stereo-emblem": "url('assets/radio-gallery-thumbnails/stereo-synth-colt.webp')",
+    "--genre-base": "#100627",
+    "--genre-edge": "#ae53d6",
+    "--genre-accent": "#57f6ff",
+    "--genre-text": "#fff0ff",
+    "--genre-material": "linear-gradient(155deg,#482161,#150928 80%)",
+    "--genre-band": "400 / 102",
+    "--genre-band-position": "46%"
+  },
+  "swatch": "linear-gradient(135deg,#482161,#150928,#57f6ff)"
+});
+  skins.push({
+  "id": "stereo-amp",
+  "label": "Sunburst Amp",
+  "layout": "genre",
+  "title": "plain",
+  "assets": [
+    "assets/radio-skins/illustrated/stereo-amp.webp",
+    "assets/radio-gallery-thumbnails/stereo-amp-colt.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/stereo-amp.webp')",
+    "--stereo-emblem": "url('assets/radio-gallery-thumbnails/stereo-amp-colt.webp')",
+    "--genre-base": "#180d06",
+    "--genre-edge": "#b97a39",
+    "--genre-accent": "#ffca6d",
+    "--genre-text": "#fff1d6",
+    "--genre-material": "linear-gradient(155deg,#603113,#1f0f08 80%)",
+    "--genre-band": "400 / 102",
+    "--genre-band-position": "46%"
+  },
+  "swatch": "linear-gradient(135deg,#603113,#1f0f08,#ffca6d)"
+});
   skins.forEach(skin => {
     Object.freeze(skin.assets);
     Object.freeze(skin.variables);
