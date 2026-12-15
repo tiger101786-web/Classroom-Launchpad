@@ -187,7 +187,9 @@
   rows.push(['Christmas', ['christmas-nutcracker','Christmas Nutcracker'], ['christmas-toy-engine','Christmas Toy Engine'], ['christmas-cookie-cottage','Gingerbread Cookie Cottage'], ['christmas-cocoa','Gingerbread Cocoa Mug']]);
   rows.push(['Christmas', ['christmas-reindeer-calf','Scarfed Reindeer Calf'], ['christmas-santa-sleigh','Santa’s Gift Sleigh'], ['christmas-rocking-horse','Clockwork Rocking Horse'], ['christmas-elf-box','Pop-up Christmas Elf']]);
   rows.push(['Christmas', ['snowman','Snowman Figurine'], ['christmas-mini-tree','Mini Christmas Tree'], ['christmas-santa','Santa and His Toy Sack'], ['christmas-mailbox','Letters to Santa Mailbox'], ['christmas-gift-stack','Wrapped Christmas Presents'], ['christmas-candle-lantern','Christmas Candle Lantern'], ['christmas-teddy','Christmas Sweater Teddy']]);
-  const items = rows.flatMap(([category, ...entries], row) => entries.map(([id, name], column) => ({ id, name, category: catIds.has(id) ? 'Cats' : dogIds.has(id) ? 'Dogs' : ['toy-story-rex','toy-story-buzz','toy-story-woody'].includes(id) ? 'Disney' : ['pikachu','eevee'].includes(id) ? 'Pokémon' : id === 'tanjiro' ? 'Anime' : ['cross','church'].includes(id) ? 'Christian Faith' : category, row, column })));
+  rows.push(['Jujutsu Kaisen', ['jjk-jogo','Jogo Statue'], ['jjk-yuji','Yuji Itadori Statue'], ['jjk-dagon','Dagon Statue'], ['jjk-kenjaku','Kenjaku (Suguru Geto) Bust'], ['jjk-kashimo','Hajime Kashimo Statue'], ['jjk-mahoraga','Mahoraga Statue']]);
+  const jjkIds = new Set(['gojo', 'sukuna', 'anime-megumi-statue', 'anime-nobara-statue', 'jjk-nanami']);
+  const items = rows.flatMap(([category, ...entries], row) => entries.map(([id, name], column) => ({ id, name, category: jjkIds.has(id) ? 'Jujutsu Kaisen' : catIds.has(id) ? 'Cats' : dogIds.has(id) ? 'Dogs' : ['toy-story-rex','toy-story-buzz','toy-story-woody'].includes(id) ? 'Disney' : ['pikachu','eevee'].includes(id) ? 'Pokémon' : id === 'tanjiro' ? 'Anime' : ['cross','church'].includes(id) ? 'Christian Faith' : category, row, column })));
   // Individual artwork bounds avoid neighboring sprites leaking into uneven atlas cells.
   // These are viewport crops only; the original transparent PNG is unmodified.
   const bounds = [
@@ -243,6 +245,12 @@
     'music-freya-skye': {source:'assets/shelf-music-freya-skye.png',width:912,height:1136,bounds:[83,11,822,1110],displaySize:330,displayWidth:280,directImage:true},
     'music-katseye': {source:'assets/shelf-music-katseye.png',width:1728,height:1152,bounds:[171,12,1448,1117],displaySize:330,displayWidth:280,directImage:true},
     'blue-lock-kaiser': {source:'assets/shelf-blue-lock-kaiser.png',width:1200,height:1600,bounds:[162,33,968,1533],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-jogo': {source:'assets/shelf-jjk-jogo.png',width:1408,height:1408,bounds:[85,21,1261,1344],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-yuji': {source:'assets/shelf-jjk-yuji.png',width:1680,height:1168,bounds:[376,6,898,1142],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-dagon': {source:'assets/shelf-jjk-dagon.png',width:1232,height:1600,bounds:[152,19,973,1538],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-kenjaku': {source:'assets/shelf-jjk-kenjaku.png',width:1408,height:1408,bounds:[259,12,929,1370],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-kashimo': {source:'assets/shelf-jjk-kashimo.png',width:1136,height:1744,bounds:[49,19,1037,1688],displaySize:330,displayWidth:280,directImage:true},
+    'jjk-mahoraga': {source:'assets/shelf-jjk-mahoraga.png',width:1568,height:1264,bounds:[296,8,980,1251],displaySize:330,displayWidth:280,directImage:true},
     'jjk-nanami': {source:'assets/shelf-jjk-nanami.png',width:1008,height:1792,bounds:[120,40,748,1680],displaySize:330,displayWidth:280,directImage:true},
     'bleach-kenpachi': {source:'assets/shelf-bleach-kenpachi.png',width:1152,height:1712,bounds:[61,4,1075,1647],displaySize:330,displayWidth:280,directImage:true},
     'bleach-uryu': {source:'assets/shelf-bleach-uryu.png',width:1136,height:1744,bounds:[75,64,999,1604],displaySize:330,displayWidth:280,directImage:true},
@@ -671,7 +679,7 @@
     const sheetHeight = cropped ? h : (asset?.height || 1254);
     const car = item.category === 'JDM Model Cars';
     if (car && thumbnail) return `<svg class="shelf-object shelf-car-thumbnail" role="img" aria-label="${item.name}" viewBox="${x} ${y} ${w} ${h}"><image href="${source}" width="${sheetWidth}" height="${sheetHeight}"/></svg>`;
-    const anime = item.category === 'Anime';
+    const anime = item.category === 'Anime' || item.category === 'Jujutsu Kaisen';
     // Every collectible shares the statue sizing and bottom baseline. Wide pieces
     // retain their proportions and stay inside the space between neighboring slots.
     // The low-profile cake uses more of its slot's horizontal gap, without
