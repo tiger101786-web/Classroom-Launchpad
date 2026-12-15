@@ -1971,3 +1971,41 @@ body[data-theme=night] .colt-radio-skin-menu.radio-gallery{color-scheme:dark}
 }
 .colt-radio-panel[data-radio-skin=stereo-synth] .colt-radio-heading > div {transform:translateY(-30%)}
 .colt-radio-panel[data-radio-skin^=stereo-] .colt-radio-note::after {transform:none}
+
+/* Only the inner woofer moves. The metal basket stays fixed to the cabinet. */
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-header {
+  background-size:100% 189%!important;
+}
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-heading {
+  transform:translateY(-20px);
+  margin-left:10px;
+}
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-heading h2 {
+  font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.025em;color:#fff;
+  text-shadow:0 2px #9b1619,0 3px 4px #000;
+}
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-header-actions {margin-right:14px}
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-filter.is-active {
+  background:linear-gradient(#ed343a,#a50810);color:white;border-color:#ff7475;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .colt-radio-panel[data-radio-skin=stereo-boombox]:has(.colt-radio-now-playing.is-playing):not(.is-radio-muted)
+  :is(.colt-radio-heading-mark,.colt-radio-stream-artwork)::after {
+    content:"";position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;pointer-events:none;
+    background:var(--stereo-emblem) center/contain no-repeat;
+    clip-path:circle(36%);translate:0 -50%;
+    --excursion:calc(.075 + .1 * var(--radio-speaker-level,.65));
+    animation:boombox-cone 2.12s ease-in-out infinite;
+  }
+}
+@keyframes boombox-cone {
+  0%,9%,19%,25%,35%,48%,58%,69%,75%,84%,95%,100% {transform:scale(1)}
+  3%,28%,51%,78% {transform:scale(calc(1 + var(--excursion)))}
+  6%,31%,54%,81% {transform:scale(.965)}
+  13%,40%,64%,89% {transform:scale(calc(1 + .55 * var(--excursion)))}
+  16%,43%,67%,92% {transform:scale(.985)}
+  22%,60%,72% {transform:scale(1.045)}
+}
+.colt-radio-panel[data-radio-skin=stereo-boombox] .colt-radio-heading-mark {
+  width:clamp(49px,15vw,64px);flex-basis:clamp(49px,15vw,64px);transform:translateY(-4px);
+}

@@ -979,6 +979,28 @@
   },
   "swatch": "linear-gradient(135deg,#603113,#1f0f08,#ffca6d)"
 });
+  skins.push({
+  "id": "stereo-boombox",
+  "label": "Bass Boombox",
+  "layout": "genre",
+  "title": "plain",
+  "assets": [
+    "assets/radio-skins/illustrated/stereo-boombox.webp",
+    "assets/radio-gallery-thumbnails/stereo-boombox-colt.webp"
+  ],
+  "variables": {
+    "--genre-art": "url('assets/radio-skins/illustrated/stereo-boombox.webp')",
+    "--stereo-emblem": "url('assets/radio-gallery-thumbnails/stereo-boombox-colt.webp')",
+    "--genre-base": "#101014",
+    "--genre-edge": "#a6a7b0",
+    "--genre-accent": "#ff5851",
+    "--genre-text": "#fafafa",
+    "--genre-material": "linear-gradient(165deg,#38383e,#131319 78%)",
+    "--genre-band": "1254 / 300",
+    "--genre-band-position": "98%"
+  },
+  "swatch": "linear-gradient(135deg,#bbbcc3,#121218,#dc161c)"
+});
   skins.forEach(skin => {
     Object.freeze(skin.assets);
     Object.freeze(skin.variables);

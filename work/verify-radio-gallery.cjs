@@ -117,7 +117,7 @@ const output = process.env.PREVIEW_OUTPUT || fs.mkdtempSync(path.join(os.tmpdir(
       await menu.locator('[data-skin-category=all]').click();
       await menu.locator('[data-skin-category=neutral]').click();
       assert.deepEqual(await matchingCards.evaluateAll(cards => cards.map(card => card.dataset.radioSkinChoice)),
-        ['stereo-jukebox', 'midnight-hifi', 'stereo-amp', 'stereo-synth']);
+        ['stereo-boombox', 'stereo-jukebox', 'midnight-hifi', 'stereo-amp', 'stereo-synth']);
       await search.fill('synth');
       assert.equal(await matchingCards.count(), 1);
       await search.fill('');

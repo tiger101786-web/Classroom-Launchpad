@@ -1162,7 +1162,7 @@
         if (!globalObject.initializeColtRadioSkins) {
           await new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'radio-skins.js?v=20261215-neutral';
+            script.src = 'radio-skins.js?v=20261215-boombox';
             script.onload = resolve;
             script.onerror = () => { script.remove(); reject(new Error('Radio skins unavailable')); };
             document.head.append(script);
@@ -1225,6 +1225,10 @@
       }
     }
 
+    audio.addEventListener("volumechange", () => {
+      panel.classList.toggle("is-radio-muted", audio.muted || audio.volume === 0);
+      panel.style.setProperty("--radio-speaker-level", String(audio.volume));
+    });
     setVolume(preferredVolume(), { remember: false });
 
     function preferredStation() {
