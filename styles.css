@@ -12300,7 +12300,7 @@ body:not([data-theme="night"]) .launchpad-colt-setting-status { color:#000; }
 .student-spotlight-gallery-count span { max-width: 100px; font-size: .8rem; font-weight: 900; line-height: 1.15; text-transform: uppercase; }
 
 .student-spotlight-gallery-toolbar {
-  grid-template-columns: minmax(340px, 1fr) auto;
+  grid-template-columns: minmax(300px, 1fr) auto;
   gap: 10px 18px;
   margin-top: 14px;
   padding: 12px;
@@ -12338,7 +12338,7 @@ body:not([data-theme="night"]) .launchpad-colt-setting-status { color:#000; }
 .student-spotlight-page.is-gallery .student-spotlight-filters { justify-content: flex-end; }
 .student-spotlight-page.is-gallery .student-spotlight-filters button {
   min-height: 42px;
-  padding: 9px 16px;
+  padding: 9px 11px;
   border-color: #4e3b42;
   color: #f5e9ed;
   background: linear-gradient(#201d21, #121114);
