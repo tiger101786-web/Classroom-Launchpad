@@ -22,7 +22,10 @@ window.createBostonRig = function(canvas, body, left, right, tail) {
         q.x+=(layer==1.?-1.:1.)*lift*(12./1024.)*hinge;
       }
       float upper=1.-smoothstep(.65,.97,p.y);
-      q.y-=breath*.003*upper+stretch*.012*upper;
+      // Let the ribcage expand without moving the head, collar or planted paws.
+      float chest=smoothstep(.52,.65,p.y)*(1.-smoothstep(.65,.88,p.y));
+      q.y-=breath*.003*chest+stretch*.012*upper;
+      q.x+=breath*.012*(p.x-.466)*chest;
       q.x+=wobble*.017*upper;q.y-=abs(wobble)*.003*upper;
       float le=field(p,vec2(.32,.09),vec2(.09,.13));
       float re=field(p,vec2(.61,.09),vec2(.09,.13));
@@ -71,7 +74,6 @@ window.createBostonRig = function(canvas, body, left, right, tail) {
   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(0,0,0,0);gl.viewport(0,0,canvas.width,canvas.height);
 
-  const collar=canvas.closest('svg').querySelector('#boston-collar');
   const face=canvas.closest('svg').querySelector('#boston-face');
   const make=(tag,attrs,parent=face)=>{
     const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -83,9 +85,14 @@ window.createBostonRig = function(canvas, body, left, right, tail) {
     const clip=make('clipPath',{id:'boston-eye-'+cx});
     const aperture=make('ellipse',{cx,cy:148,rx:22,ry:23},clip);
     make('image',{href:'boston-pet/neutral.webp',width:512,height:512,'clip-path':'url(#boston-eye-'+cx+')'});
-    const cover=make('ellipse',{cx,cy:156,rx:18,ry:8,fill:'#241c1d'},face);
-    const brow=make('path',{d:'M'+(cx-16)+' 151q16 -22 32 0',fill:'none',stroke:'#ffe9c7','stroke-linecap':'round','stroke-width':4});
-    return {aperture,brow,cover};
+    // Lift the lower lid and taper the crease into the black fur.
+    const lid=make('g',{transform:'translate('+cx+' 148)',opacity:0});
+    const shade=make('radialGradient',{id:'boston-lid-'+cx},lid);
+    make('stop',{offset:0,'stop-color':'#68524b'},shade);
+    make('stop',{offset:1,'stop-color':'#302525','stop-opacity':0},shade);
+    make('ellipse',{cx:0,cy:3,rx:24,ry:21,fill:'url(#boston-lid-'+cx+')'},lid);
+    make('path',{d:'M-19 5 C-16 -12 15 -12 19 5 Q0 -7 -19 5Z',fill:'#100d0e'},lid);
+    return {aperture,lid};
   });
   const mouth=make('path',{fill:'#270f17',stroke:'#190f13','stroke-width':1.6});
   const tongue=make('image',{href:'shepherd-pet/pant-tongue.webp',x:144,y:74,width:182,height:184});
@@ -101,15 +108,14 @@ window.createBostonRig = function(canvas, body, left, right, tail) {
         gl.drawArrays(gl.TRIANGLES,0,vertices.length/2);
       }
       canvas.closest('svg').querySelector('#boston-still').setAttribute('visibility','hidden');
-      collar?.setAttribute('transform','translate('+v.wobble*512*.017+' '+(-v.breath*.003-v.stretch*.012-Math.abs(v.wobble)*.003)*512+')');
-      face.setAttribute('transform','translate('+v.wobble*512*.017+' '+(-v.breath*512*.003-v.stretch*512*.012)+')');
+      face.setAttribute('transform','translate('+v.wobble*512*.017+' '+((-v.stretch*.012-Math.abs(v.wobble)*.003)*512)+')');
 
-      const happy=v.action==='hello'?0:ease(.1,.7,v.smile);
+      const happy=v.action==='hello'?0:ease(.05,.75,v.smile);
       const close=Math.max(happy,v.close);
-      for(const {aperture,brow,cover} of eyes){
+      for(const {aperture,lid} of eyes){
         aperture.setAttribute('ry',23*(1-close));
-        aperture.setAttribute('cy',148+close*6);
-        cover.setAttribute('opacity',happy);brow.setAttribute('opacity',happy);
+        aperture.setAttribute('cy',148+close*(happy?-2:6));
+        lid.setAttribute('opacity',happy);
       }
       const t=v.elapsed, pant=v.action==='pant'?ease(0,.3,t)*(1-ease(2.43,2.8,t)):0;
       const hello=v.action==='hello'?v.smile*(.6-.4*Math.cos(t*13)):0;
